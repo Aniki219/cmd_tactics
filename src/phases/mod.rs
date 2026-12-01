@@ -1,8 +1,10 @@
+use std::any::Any;
+
 use crossterm::event::KeyEvent;
 use ratatui::Frame;
 
 use crate::{
-    log, model::transient::world::World, ui::{game_ui::{Panels, UiTheme}, hud::Hud, renderable::Renderable}, 
+    log, model::{common::Coordinate, transient::world::World}, ui::{game_ui::{Panels, UiTheme}, hud::Hud, renderable::Renderable}, 
 };
 
 pub mod action_menu;
@@ -25,7 +27,10 @@ pub trait Phase {
     fn on_enter(&mut self, _world: &mut World) -> Transition {
         Transition::None
     }
-    fn on_resume(&mut self, _world: &mut World) -> Transition {
+    fn on_resume(&mut self, _world: &mut World, payload: Option<Payload>) -> Transition {
+        if payload.is_some() {
+            log!("Payload received by {} which has no on_resume hook", self.name())
+        }
         Transition::None
     }
     fn on_tick(&mut self, _world: &mut World) -> Transition {
@@ -51,11 +56,24 @@ pub trait Phase {
 pub enum Transition {
     None,
     Push(Box<dyn Phase>),
-    Pop,
-    PopN(i32),
+    Pop(Option<Payload>),
+    PopN(i32, Option<Payload>),
     Replace(Box<dyn Phase>),
     Reset(Box<dyn Phase>),
 }
+
+pub struct Payload(Box<dyn Any>);
+
+impl Payload {
+    pub fn new<T: Any>(value: T) -> Self { Payload(Box::new(value)) }
+
+    /// Ok(value) if it's a T, otherwise gives the payload back so you can try another type.
+    pub fn take<T: Any>(self) -> Result<T, Self> {
+        self.0.downcast::<T>().map(|b| *b).map_err(Payload)
+    }
+}
+
+pub struct CursorPayload(Coordinate);
 
 pub struct PhaseStack {
     pub stack: Vec<Box<dyn Phase>>,
@@ -100,7 +118,7 @@ impl PhaseStack {
                 self.stack.push(next);
                 self.apply(t, world);
             }
-            Transition::Pop => {
+            Transition::Pop(payload) => {
                 let mut t = Transition::None;
                 if self.stack.len() > 1 {
                     if let Some(mut old) = self.stack.pop() {
@@ -109,23 +127,23 @@ impl PhaseStack {
                     }
                     if let Some(next) = self.stack.last_mut() {
                         log!("Resuming {}", next.name());
-                        t = next.on_resume(world);
+                        t = next.on_resume(world, payload);
                     }
                 }
                 self.apply(t, world);
             }
-            Transition::PopN(mut n) => {
+            Transition::PopN(mut n, payload) => {
                 let mut t = Transition::None;
                 while self.stack.len() > 1 && n > 0 {
                     if let Some(mut old) = self.stack.pop() {
                         log!("Pop Transition {}", old.name());
                         old.on_exit(world);
                     }
-                    if let Some(next) = self.stack.last_mut() {
-                        log!("Resuming {}", next.name());
-                        t = next.on_resume(world);
-                    }
                     n -= 1;
+                }
+                if let Some(next) = self.stack.last_mut() {
+                    log!("Resuming {}", next.name());
+                    t = next.on_resume(world, payload);
                 }
                 self.apply(t, world);
             }

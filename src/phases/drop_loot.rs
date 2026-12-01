@@ -10,7 +10,7 @@ use crate::{
             cat::Cat, entity::EntityId, world::World,
         },
     }, phases::{
-        Phase, Transition, UiTheme, mission_complete::MissionCompleteState, player_turn::PlayerTurnState,
+        CursorPayload, Payload, Phase, Transition, UiTheme, mission_complete::MissionCompleteState,
     }, ui::{game_ui::Panels, text_cycler::{CyclerEvent::Finished, TextCycler}},
 };
 
@@ -37,9 +37,7 @@ impl DropLootState {
         if world.enemies.len() <= 0 {
             return Some(Transition::Reset(Box::new(MissionCompleteState::new())));
         }
-        return Some(Transition::Reset(Box::new(PlayerTurnState::new(
-            self.target_pos,
-        ))));
+        return Some(Transition::PopN(3, Some(Payload::new(CursorPayload(self.target_pos)))))
     }
 }
 

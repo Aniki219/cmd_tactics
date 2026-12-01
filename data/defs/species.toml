@@ -1,4 +1,4 @@
-[[cats]]
+[species."Flareon"]
 name = "Flareon"
 health = "B"
 attack = "A-"
@@ -7,8 +7,12 @@ special = "B"
 resistance = "D"
 speed = "B+"
 growth_rate = "B+"
+[species."Flareon".abilities]
+Q = "Placeholder Q"
+W = "Placeholder W"
+E = "Placeholder E"
 
-[[cats]]
+[species."Jolteon"]
 name = "Jolteon"
 health = "B"
 attack = "B-"
@@ -17,8 +21,12 @@ special = "A+"
 resistance = "B-"
 speed = "A+"
 growth_rate = "B+"
+[species."Jolteon".abilities]
+Q = "Placeholder Q"
+W = "Placeholder W"
+E = "Placeholder E"
 
-[[cats]]
+[species."Vaporeon"]
 name = "Vaporeon"
 health = "B"
 attack = "B-"
@@ -27,8 +35,12 @@ special = "B+"
 resistance = "A"
 speed = "B"
 growth_rate = "B+"
+[species."Vaporeon".abilities]
+Q = "Placeholder Q"
+W = "Placeholder W"
+E = "Placeholder E"
 
-[[cats]]
+[species."Leafeon"]
 name = "Leafeon"
 health = "B"
 attack = "A"
@@ -37,8 +49,12 @@ special = "B"
 resistance = "B"
 speed = "A-"
 growth_rate = "B+"
+[species."Leafeon".abilities]
+Q = "Placeholder Q"
+W = "Placeholder W"
+E = "Placeholder E"
 
-[[cats]]
+[species."Glaceon"]
 name = "Glaceon"
 health = "B"
 attack = "B"
@@ -47,8 +63,12 @@ special = "B+"
 resistance = "B"
 speed = "B-"
 growth_rate = "B+"
+[species."Glaceon".abilities]
+Q = "Placeholder Q"
+W = "Placeholder W"
+E = "Placeholder E"
 
-[[cats]]
+[species."Sylveon"]
 name = "Sylveon"
 health = "A"
 attack = "B"
@@ -57,3 +77,7 @@ special = "B"
 resistance = "B"
 speed = "B-"
 growth_rate = "B+"
+[species."Sylveon".abilities]
+Q = "Placeholder Q"
+W = "Placeholder W"
+E = "Placeholder E"

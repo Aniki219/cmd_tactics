@@ -11,9 +11,7 @@ use crate::{
             entity::{EntityId, EntityKind},
             world::World,
         },
-    },
-    phases::{Phase, Transition, deal_damage::DealDamageState},
-    ui::{
+    }, phases::{Payload, Phase, Transition, deal_damage::DealDamageState}, ui::{
         cat_details::{CatDetails, CatDetailsWidgetState},
         hud::Hud,
         renderable::Renderable,
@@ -53,6 +51,8 @@ impl PlayerAttackState {
     }
 }
 
+pub struct AttackPayload(pub Option<Coordinate>);
+
 impl Phase for PlayerAttackState {
     fn handle_input(&mut self, key: KeyEvent, world: &mut World) -> Transition {
         match key.code {
@@ -73,17 +73,13 @@ impl Phase for PlayerAttackState {
                 }
                 Transition::None
             }
-            KeyCode::Char('s') => Transition::Pop,
+            KeyCode::Char('s') => Transition::Pop(Some(Payload::new(AttackPayload(None)))),
             KeyCode::Left => self.select_target(-1, 0, world),
             KeyCode::Right => self.select_target(1, 0, world),
             KeyCode::Up => self.select_target(0, -1, world),
             KeyCode::Down => self.select_target(0, 1, world),
             _ => Transition::None,
         }
-    }
-
-    fn on_resume(&mut self, _world: &mut World) -> Transition {
-        Transition::Pop
     }
 
     fn renderables(&self, _world: &World) -> Vec<Renderable> {

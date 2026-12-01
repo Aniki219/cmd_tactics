@@ -1,16 +1,18 @@
-[[cats]]
+[cats.1]
 id = 1
 name = "Flareon"
 xp = 10000
-[cats.abilities]
-q = 'aloof_walk'
+[cats.1.abilities]
+Q = 'aloof step'
 
-[[cats]]
+[cats.2]
 id = 2
 name = "Jolteon"
 xp = 8000
+[cats.2.abilities]
 
-[[cats]]
+[cats.3]
 id = 3
 name = "Vaporeon"
 xp = 1000
+[cats.3.abilities]

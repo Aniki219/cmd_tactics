@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use ratatui::style::Color;
 use std::mem::discriminant;
 
-use crate::{log, model::{common::{Coordinate, Layer}, defs::species::Species, transient::{cat::{Abilities, Cat, Experience}, entity::{Entity, EntityId, EntityKind}}}, ui::renderable::Renderable, util::colors::CAT_COLORS};
+use crate::{log, model::{common::{Coordinate, Layer}, defs::{ability::AbilityRegistry, mission::EnemySpawnData, species::SpeciesData}, persistent::player_cat::{Experience, PlayerCat}, transient::{cat::{Cat, ability::{AbilityHotKey, CatAbility}}, entity::{Entity, EntityId, EntityKind}}}, ui::renderable::Renderable, util::colors::CAT_COLORS, warn};
 
 
 pub enum Side {
@@ -21,6 +21,7 @@ pub struct World {
 
 impl World {
     pub fn new() -> Self {
+        log!("World created");
         Self {
             grid: HashMap::new(),
             entities: HashMap::new(),
@@ -46,33 +47,73 @@ impl World {
         entity.id
     }
 
-    pub fn spawn_cat(
+    pub fn spawn_player_cat(
         &mut self,
-        side: Side,
         pos: Coordinate,
-        species: &Species,
-        progression: Experience,
-        abilities: Abilities,
+        species: &SpeciesData,
+        player_cat: &PlayerCat,
+        ability_defs: &AbilityRegistry,
     ) {
-        let (kind, color) = match side {
-            Side::Player => {
-                let n = self.players.len();
-                (
-                    EntityKind::Cat(n as i32 + 1),
-                    CAT_COLORS[n % CAT_COLORS.len()],
-                )
-            }
-            Side::Enemy => (
+        let n = self.players.len();
+        let (kind, color) =
+            (
+                EntityKind::Cat(n as i32 + 1),
+                CAT_COLORS[n % CAT_COLORS.len()],
+            );
+
+        let abilities: HashMap<AbilityHotKey, CatAbility> = player_cat
+        .abilities
+        .iter()
+        .filter_map(|(k, v)| {
+            let key = k.as_ref().to_string();
+            ability_defs
+            .get(v.clone()).or_else(|| {
+                warn!("No ability found named: {}", v);
+                None
+            })
+            .cloned()
+            .map(|a| (*k, CatAbility::from((v.clone(), a))))
+        })
+        .collect()
+        ;
+
+        let id = self.spawn(kind, pos, Layer::Entity, color);
+        let level = player_cat.experience().level(&species.growth_rate);
+
+        let cat = Cat::new(id, species, level, abilities);
+        
+        self.players.insert(id, cat);
+    }
+
+    pub fn spawn_enemy_cat(
+        &mut self,
+        pos: Coordinate,
+        species: &SpeciesData,
+        enemy_spawn: &EnemySpawnData,
+        ability_defs: &AbilityRegistry,
+    ) {
+        let (kind, color) = (
                 EntityKind::Enemy(self.enemies.len() as i32 + 1),
                 Color::Red,
-            ),
-        };
+            );
         let id = self.spawn(kind, pos, Layer::Entity, color);
-        let cat = Cat::new(id, species, progression, abilities);
-        match side {
-            Side::Player => self.players.insert(id, cat),
-            Side::Enemy => self.enemies.insert(id, cat),
-        };
+
+        let abilities = species
+            .abilities
+            .iter()
+            .filter_map(|(k, v)| {
+                let key = k.as_ref().to_string();
+                ability_defs
+                    .get(key.clone())
+                    .cloned()
+                    .map(|a| (*k, CatAbility::from((key, a))))
+            })
+            .collect()
+        ;
+
+        let cat = Cat::new(id, species, enemy_spawn.level, abilities);
+
+        self.enemies.insert(id, cat);
     }
 
     pub fn despawn(&mut self, id: EntityId) {

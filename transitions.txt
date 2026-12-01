@@ -1,0 +1,28 @@
+./phases/field_menu.rs: Transition::Pop,
+./phases/field_menu.rs: Transition::Reset -> (EndTurnState::new(Turn)
+./phases/deal_damage.rs: Transition::Push -> (DropLootState)
+./phases/deal_damage.rs: Transition::Reset -> (PlayerTurnState)
+./phases/deal_damage.rs: Transition::Pop;
+./phases/player_selected.rs: Transition::Push -> (ActionMenuState),
+./phases/player_selected.rs: Transition::Pop
+./phases/player_selected.rs: Transition::Pop,
+./phases/end_turn.rs: Transition::Reset -> (EnemyTurnState)
+./phases/end_turn.rs: Transition::Reset -> (PlayerTurnState)
+./phases/end_turn.rs: Transition::Reset -> (PlayerTurnState)
+./phases/player_turn.rs: Transition::Push -> (FieldMenuState)
+./phases/player_turn.rs: Transition::Push -> (PlayerSelectedState)
+./phases/player_turn.rs: Transition::Push -> (PlayerSelectedState)
+./phases/player_turn.rs: Transition::Reset -> (EndTurnState::new(Turn)
+./phases/player_attack.rs: Transition::Push -> (DealDamageState)
+./phases/player_attack.rs: Transition::Pop,
+./phases/player_attack.rs: Transition::Pop
+./phases/action_menu.rs: Transition::Reset -> (PlayerTurnState)
+./phases/action_menu.rs: Transition::Reset -> (PlayerTurnState)
+./phases/action_menu.rs: Transition::Pop,
+./phases/action_menu.rs: Transition::Push -> (PlayerAttackState)
+./phases/action_menu.rs: Transition::Reset -> (EndTurnState)
+./phases/action_menu.rs: Transition::Reset -> (PlayerTurnState)
+./phases/drop_loot.rs: Transition::Reset -> (MissionCompleteState)
+./phases/drop_loot.rs: Transition::Reset -> (PlayerTurnState)
+./phases/enemy_turn.rs: Transition::Reset -> (EndTurnState)
+./phases/enemy_turn.rs: Transition::Push -> (DealDamageState)

@@ -1,7 +1,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Frame;
 
-use crate::{app::AppState::MainMenu, game::Game};
+use crate::{app::AppState::MainMenu, game::Game, log};
 
 #[derive(Default)]
 pub struct App {
@@ -23,6 +23,7 @@ impl Default for AppState {
 
 impl App {
     pub fn new() -> Self {
+        log!("App start");
         let mut game = Game::new();
         game.init();
         Self {

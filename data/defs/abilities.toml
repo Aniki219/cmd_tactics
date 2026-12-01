@@ -1,0 +1,14 @@
+[abilities."aloof step"]
+cd = 4
+cost = 1
+desc = "blink and turn invisible"
+
+[abilities."fling"]
+cd = 2
+cost = 3
+desc = "dash back and fan projectiles"
+
+[abilities."pounce"]
+cd = 2
+cost = 1
+desc = "blink and turn invisible"

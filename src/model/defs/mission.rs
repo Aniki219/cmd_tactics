@@ -1,30 +1,28 @@
 use serde::Deserialize;
 
-use crate::model::{common::Coordinate, transient::cat::{Abilities, Experience}};
+use crate::model::{common::Coordinate, defs::ability::AbilityData, persistent::player_cat::Experience};
 
 #[allow(dead_code)]
 #[derive(Deserialize)]
-pub struct MissionReward {
+pub struct MissionRewardData {
     pub money: i32,
     pub xp: i32,
 }
 
 #[derive(Deserialize)]
-pub struct PlayerSpawn {
+pub struct PlayerSpawnData {
     pub slot: usize,
     pub pos: Coordinate,
 }
 
 #[derive(Deserialize)]
-pub struct EnemySpawn {
+pub struct EnemySpawnData {
     pub name: String,
     pub level: i32,
     pub pos: Coordinate,
-    #[serde(default)]
-    pub abilities: Abilities,
 }
 
-impl EnemySpawn {
+impl EnemySpawnData {
     pub fn experience(&self) -> Experience {
         Experience::Level(self.level)
     }
@@ -34,7 +32,7 @@ impl EnemySpawn {
 #[derive(Deserialize)]
 pub struct MissionData {
     pub name: String,
-    pub reward: MissionReward,
-    pub players: Vec<PlayerSpawn>,
-    pub enemies: Vec<EnemySpawn>,
+    pub reward: MissionRewardData,
+    pub players: Vec<PlayerSpawnData>,
+    pub enemies: Vec<EnemySpawnData>,
 }

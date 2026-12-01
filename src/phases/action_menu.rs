@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crossterm::event::KeyCode;
 use ratatui::{
     Frame,
@@ -5,50 +7,51 @@ use ratatui::{
     style::{Color, Style},
     widgets::Paragraph,
 };
+use tracing::warn;
 
 use crate::{
-    model::{
-        common::{Coordinate, Layer::BackgroundUi},
-        transient::{
-            entity::{EntityId, EntityKind},
-            world::World,
+    log, model::{
+        common::{Coordinate, Layer::BackgroundUi}, transient::{
+            cat::ability::{AbilityHotKey::{self, Q, W, E}, CatAbility}, entity::{EntityId, EntityKind}, world::World,
         },
-    },
-    phases::{
-        Phase, Transition, UiTheme,
-        end_turn::{EndTurnState, Turn},
-        player_attack::PlayerAttackState,
-        player_turn::PlayerTurnState,
-    },
-    ui::{game_ui::Panels, renderable::Renderable, select_list::SelectList},
+    }, phases::{
+        Phase, Transition, UiTheme, player_attack::{AttackPayload, PlayerAttackState}, player_turn::PlayerTurnState,
+    }, ui::{game_ui::Panels, renderable::Renderable, select_list::{SelectList, SelectListItem}},
 };
 
 pub struct ActionMenuState {
     cat_id: EntityId, // EntityId of the cat performing the action
     menu: SelectList,
+
+    attacked: bool,
 }
 
 impl ActionMenuState {
     pub fn new(cat_id: EntityId, world: &World) -> Result<Self, &'static str> {
-        let Some(abilities) = world.get_cat(&cat_id).map(|c| c.abilities.clone()) else {
+        let Some(abilities) = world.get_cat(&cat_id).map(|c| &c.abilities) else {
             return Err("Failed to create ActionMenuState");
         };
 
-        let actions: Vec<String> = vec![
-            Some(String::from("Attack")),
-            abilities.q.as_ref().map(|q| format!("[Q] {}", q)),
-            abilities.w.as_ref().map(|w| format!("[W] {}", w)),
-            abilities.e.as_ref().map(|e| format!("[E] {}", e)),
-            Some(String::from("End")),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
+        let actions = Self::create_action_menu(abilities, false);
 
         Ok(Self {
             cat_id,
             menu: SelectList::new(actions),
+            attacked: false,
         })
+    }
+
+    fn create_action_menu(abilities: &HashMap<AbilityHotKey, CatAbility>, attacked: bool) -> Vec<SelectListItem> {
+        vec![
+            Some(SelectListItem::new("Attack", None).disabled(attacked)),
+            abilities.get(&AbilityHotKey::Q).map(|a| SelectListItem::new(&a.name, Some(Q))),
+            abilities.get(&AbilityHotKey::W).map(|a| SelectListItem::new(&a.name, Some(W))),
+            abilities.get(&AbilityHotKey::E).map(|a| SelectListItem::new(&a.name, Some(E))),
+            Some(SelectListItem::new("End", None)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
 }
 
@@ -63,8 +66,8 @@ impl Phase for ActionMenuState {
         };
 
         match key.code {
-            KeyCode::Char('s') => return Transition::Pop,
-            KeyCode::Char('a') => match self.menu.selected().as_str() {
+            KeyCode::Char('s') => return Transition::Pop(None),
+            KeyCode::Char('a') => match self.menu.selected().name.as_str() {
                 "Attack" => {
                     let Some(first_target_pos) = world
                         .get_cats_in_range(pos, Some(EntityKind::Enemy(0)))
@@ -81,16 +84,24 @@ impl Phase for ActionMenuState {
                 }
                 "End" => {
                     cat.acted = true;
-
-                    if world.players.iter().all(|(_, cat)| cat.acted) {
-                        return Transition::Reset(Box::new(EndTurnState::new(Turn::Player)));
-                    }
                     return Transition::Reset(Box::new(PlayerTurnState::new(pos)));
                 }
                 _ => {}
             },
             _ => {}
         }
+        Transition::None
+    }
+
+    fn on_resume(&mut self, _world: &mut World, payload: Option<super::Payload>) -> Transition {
+        let Some(p) = payload else {return Transition::None};
+
+        if let Ok(attack) = p.take::<AttackPayload>() {
+            self.attacked = attack.0.is_some();
+        }
+
+        warn!("Phase {}: Received payload with no hook", self.name());
+
         Transition::None
     }
 

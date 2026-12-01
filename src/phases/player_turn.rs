@@ -2,14 +2,18 @@ use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::{Frame, style::Color::White};
 
 use crate::{
-    model::{
+    log, model::{
         common::{Coordinate, Layer::ForegroundUi}, transient::{
-            entity::{EntityId, EntityKind},
-            world::World,
+            entity::{EntityId, EntityKind}, world::{self, World},
         },
     }, phases::{
-        Phase, Transition, end_turn::{EndTurnState, Turn}, enemy_turn::EnemyTurnState, field_menu::FieldMenuState, player_selected::PlayerSelectedState,
-    }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, game_ui::Panels, hud::Hud, renderable::Renderable},
+        CursorPayload, Phase, Transition, end_turn::{EndTurnState, Turn}, field_menu::FieldMenuState, player_selected::PlayerSelectedState,
+    }, ui::{
+        cat_details::{CatDetails, CatDetailsWidgetState},
+        game_ui::Panels,
+        hud::Hud,
+        renderable::Renderable,
+    }, warn,
 };
 
 pub struct PlayerTurnState {
@@ -29,6 +33,12 @@ impl PlayerTurnState {
         }
     }
 
+    pub fn set_cursor(&mut self, pos: Coordinate, world: &World) {
+        self.cursor.pos = pos;
+        // If the cursor moves ontop of an Entity it should blink
+        self.cursor.blink = world.at(self.cursor.pos).any(|_| true);
+    }
+
     fn select(&mut self, world: &World) -> Transition {
         let pos = self.cursor.pos;
         world
@@ -44,16 +54,12 @@ impl PlayerTurnState {
 impl Phase for PlayerTurnState {
     fn handle_input(&mut self, key: KeyEvent, world: &mut World) -> Transition {
         let mut move_cursor = |x, y| {
-            self.cursor.pos = self.cursor.pos.plus(Coordinate(x, y));
-
-            // If the cursor moves ontop of an Entity it should blink
-            self.cursor.blink = world.at(self.cursor.pos).any(|_| true);
+            self.set_cursor(self.cursor.pos.plus(Coordinate(x, y)), world);
             return Transition::None;
         };
 
         match key.code {
             KeyCode::Char('a') => self.select(world),
-            KeyCode::Char(' ') => Transition::Replace(Box::new(EnemyTurnState::new(&world))),
 
             KeyCode::Char(c) if c.is_ascii_digit() => {
                 if let Some(digit) = c.to_digit(10) {
@@ -81,6 +87,17 @@ impl Phase for PlayerTurnState {
         if !world.players.iter().any(|(_, cat)| !cat.acted) {
             return Transition::Reset(Box::new(EndTurnState::new(Turn::Player)));
         }
+        Transition::None
+    }
+
+    fn on_resume(&mut self, world: &mut World, payload: Option<super::Payload>) -> Transition {
+        let Some(p) = payload else { return Transition::None };
+
+        if let Ok(cursor) = p.take::<CursorPayload>() {
+            self.set_cursor(cursor.0, world);
+        }
+
+        warn!("Phase {}: No receiver for payload", self.name());
         Transition::None
     }
 

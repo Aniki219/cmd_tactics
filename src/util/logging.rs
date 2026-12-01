@@ -18,6 +18,7 @@ pub fn init() -> Result<()> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("debug"));
 
     tracing_subscriber::fmt()
+        //.pretty()
         .with_writer(log_file)
         .with_ansi(true) // no color codes in the plain file
         .without_time()
@@ -33,4 +34,9 @@ pub fn init() -> Result<()> {
 #[macro_export]
 macro_rules! log {
     ($($arg:tt)*) => { tracing::info!($($arg)*) };
+}
+
+#[macro_export]
+macro_rules! warn {
+    ($($arg:tt)*) => { tracing::warn!($($arg)*) };
 }

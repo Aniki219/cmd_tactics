@@ -10,7 +10,7 @@ use crate::{
             entity::EntityId, world::World,
         },
     }, phases::{
-        Phase, Transition, action_menu::ActionMenuState
+        CursorPayload, Payload, Phase, Transition, action_menu::ActionMenuState
     }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, game_ui::Panels, hud::Hud, renderable::Renderable},
 };
 
@@ -54,7 +54,7 @@ impl PlayerSelectedState {
                 }
             };
 
-            Transition::Pop // Invalid tile returns to cat turn
+            Transition::Pop(Some(Payload::new(CursorPayload(self.cursor.pos)))) // Invalid tile returns to cat turn
         }
     }
 }
@@ -86,11 +86,17 @@ impl Phase for PlayerSelectedState {
         Transition::None
     }
 
-    fn on_resume(&mut self, world: &mut World) -> Transition {
+    fn on_resume(&mut self, world: &mut World, payload: Option<Payload>) -> Transition {
         let Some(to) = world.get(self.cat_id).map(|p| p.prev_pos) else {
             return Transition::None;
         };
         world.move_to(self.cat_id, to);
+
+        let Some(p) = payload else { return Transition::None };
+
+        if let Ok(cursor_payload) = p.take::<CursorPayload>() {
+            self.cursor.pos = cursor_payload.0;
+        }
         Transition::None
     }
 
@@ -108,7 +114,7 @@ impl Phase for PlayerSelectedState {
             // on an Entity should do nothing
             // on an empty tile should cancel the move command and return to catTurn
             KeyCode::Char('a') => self.confirm(world),
-            KeyCode::Char('s') => Transition::Pop,
+            KeyCode::Char('s') => Transition::Pop(None),
 
             KeyCode::Left => move_cursor(-1, 0),
             KeyCode::Right => move_cursor(1, 0),

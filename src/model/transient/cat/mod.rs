@@ -1,10 +1,13 @@
+use std::collections::HashMap;
+
 use serde::Deserialize;
+use tracing::Level;
 
 use crate::model::{
-    defs::species::Species,
-    transient::{entity::EntityId, stat::Stat},
+    defs::{ability::{AbilityData, AbilityRegistry}, species::SpeciesData}, persistent::player_cat::{Experience, PlayerCat}, transient::{cat::ability::{AbilityHotKey, CatAbility}, entity::EntityId, stat::Stat},
 };
 
+pub mod ability;
 pub mod stats;
 pub mod status;
 pub use status::{StatScale::*, Status};
@@ -25,40 +28,20 @@ pub struct Cat {
     growth_rate: i32,
     pub acted: bool,
 
-    pub abilities: Abilities,
+    pub abilities: HashMap<AbilityHotKey, CatAbility>,
 
     pub status: Vec<Status>,
 }
 
-pub enum Experience {
-    Level(i32),
-    Points(i32),
-}
 
-impl Experience {
-    pub fn level(self, growth_rate: &Stat) -> i32 {
-        match self {
-            Experience::Level(l) => l,
-            Experience::Points(xp) => Cat::xp_to_level(xp, growth_rate.value_at_level(0)),
-        }
-    }
-}
-
-#[derive(Clone, Deserialize, Default)]
-pub struct Abilities {
-    pub q: Option<String>,
-    pub w: Option<String>,
-    pub e: Option<String>,
-}
 
 impl Cat {
     pub fn new(
         id: EntityId,
-        species: &Species,
-        experience: Experience,
-        abilities: Abilities,
+        species: &SpeciesData,
+        level: i32,
+        abilities: HashMap<AbilityHotKey, CatAbility>,
     ) -> Self {
-        let level = experience.level(&species.growth_rate);
         let max_health = species.health.value_at_level(level) * 2;
 
         Self {
@@ -75,13 +58,13 @@ impl Cat {
             growth_rate: species.growth_rate.value_at_level(level),
             acted: false,
             abilities: abilities,
-            //status: Vec::new(),
-            status: vec![
-                Status::Stun(1),
-                Status::Snare(2),
-                Status::Slow(3),
-                Status::Silence(4),
-            ],
+            status: Vec::new(),
+            // status: vec![
+            //     Status::Stun(1),
+            //     Status::Snare(2),
+            //     Status::Slow(3),
+            //     Status::Silence(4),
+            // ],
         }
     }
 

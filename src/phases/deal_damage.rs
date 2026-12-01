@@ -24,7 +24,7 @@ use crate::{
             entity::{EntityId, EntityKind},
             world::World,
         }}, phases::{
-        Phase, Transition, UiTheme, drop_loot::DropLootState, player_turn::PlayerTurnState,
+        Payload, Phase, Transition, UiTheme, drop_loot::DropLootState, player_attack::AttackPayload,
     }, ui::{renderable::Renderable, text_cycler::{CyclerEvent::Finished, TextCycler}}, util::timer::Timer,
 };
 
@@ -75,12 +75,11 @@ impl Phase for DealDamageState {
                                     source, target,
                                 )));
                             }
-                            return Transition::Reset(Box::new(PlayerTurnState::new(
-                                target_entity.pos,
-                            )));
+
+                            return Transition::PopN(2, Some(Payload::new(AttackPayload(Some(target_entity.pos)))));
                         }
                         EntityKind::Enemy(_) => {
-                            return Transition::Pop;
+                            return Transition::Pop(None);
                         }
                         _ => {
                             todo!();

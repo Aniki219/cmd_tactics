@@ -1,8 +1,17 @@
 use serde::de::DeserializeOwned;
 
+use crate::log;
+
 pub fn load_save<T: DeserializeOwned>(path: &str) -> Result<Option<T>, Box<dyn std::error::Error>> {
+    log!("Load save: {}", path);
     let text = std::fs::read_to_string(String::from("data/persistent/") + path)?;
-    Ok(toml::from_str(&text)?)
+    match toml::from_str(&text) {
+        Ok(out) => {
+            log!("Succeded");
+            Ok(out)
+        },
+        Err(e) => Err(e.into())
+    }
 }
 
 // write_save

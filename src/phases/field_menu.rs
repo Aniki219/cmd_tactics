@@ -2,12 +2,10 @@ use crossterm::event::KeyCode;
 use ratatui::{Frame, style::Color};
 
 use crate::{
-    model::transient::world::World,
-    phases::{
+    model::transient::world::World, phases::{
         Phase, Transition, UiTheme,
         end_turn::{EndTurnState, Turn},
-    },
-    ui::{game_ui::Panels, select_list::SelectList},
+    }, ui::{game_ui::Panels, select_list::{SelectList, SelectListItem}},
 };
 pub const FIELD_MENU_ITEMS: [&str; 3] = ["Cats", "Yield", "End Turn"];
 
@@ -18,7 +16,7 @@ pub struct FieldMenuState {
 impl FieldMenuState {
     pub fn new() -> Self {
         Self {
-            menu: SelectList::new(FIELD_MENU_ITEMS.iter().map(|s| s.to_string()).collect()),
+            menu: SelectList::new(FIELD_MENU_ITEMS.iter().map(|s| SelectListItem::new(*s, None)).collect()),
         }
     }
 }
@@ -28,8 +26,8 @@ impl Phase for FieldMenuState {
         self.menu.handle_input(key);
 
         match key.code {
-            KeyCode::Char('s') => return Transition::Pop,
-            KeyCode::Char('a') => match self.menu.selected().as_str() {
+            KeyCode::Char('s') => return Transition::Pop(None),
+            KeyCode::Char('a') => match self.menu.selected().name.as_str() {
                 "End Turn" => {
                     return Transition::Reset(Box::new(EndTurnState::new(Turn::Player)));
                 }

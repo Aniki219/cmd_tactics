@@ -1,13 +1,39 @@
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::{buffer::Buffer, layout::Rect, style::{Color, Style}, widgets::{List, ListState, StatefulWidget, Widget}};
 
+use crate::model::transient::cat::ability::AbilityHotKey;
+
 pub struct SelectList {
-    pub items: Vec<String>,
+    pub items: Vec<SelectListItem>,
     state: ListState,
 }
 
+#[derive(Clone)]
+pub struct SelectListItem {
+    pub name: String,
+    pub hotkey: Option<AbilityHotKey>,
+    pub disabled: bool,
+}
+
+impl SelectListItem {
+    pub fn new(name: impl Into<String>, hotkey: Option<AbilityHotKey>) -> Self {
+        Self { name: name.into(), hotkey, disabled: false }
+    }
+
+    pub fn disabled(mut self, value: bool) -> Self {
+        self.disabled = value;
+        self
+    }
+}
+
+impl<T: Into<String>> From<T> for SelectListItem {
+    fn from(name: T) -> Self {
+        Self::new(name, None)
+    }
+}
+
 impl SelectList {
-    pub fn new(items: Vec<String>) -> Self {
+    pub fn new(items: Vec<SelectListItem>) -> Self {
         Self {
             items,
             state: ListState::default().with_selected(Some(0)),
@@ -39,15 +65,23 @@ impl SelectList {
         self.state.select(Some((i + n - 1) % n));
     }
 
-    pub fn selected(&self) -> String {
+    pub fn selected(&self) -> SelectListItem {
         self.items[self.state.selected().unwrap_or_default()].clone()
     }
 }
 
-impl Widget for &mut SelectList {
+impl<'a> Widget for &mut SelectList {
     fn render(self, area: Rect, buf: &mut Buffer) {
         StatefulWidget::render(
-            List::new(self.items.iter().cloned())
+            List::new(
+                self
+                    .items
+                    .iter().map(|item| {
+                        match item.hotkey {
+                            Some(key) => format!("[{}] {}", key, item.name),
+                            None => item.name.clone()
+                        }
+                    }))
                 .style(Style::default().fg(Color::White))
                 .highlight_symbol("> ")
                 .highlight_style(Style::default().fg(Color::Yellow)),

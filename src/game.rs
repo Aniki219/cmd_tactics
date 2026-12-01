@@ -23,6 +23,7 @@ pub struct Game {
 
 impl Game {
     pub fn new() -> Self {
+        log!("Game Created");
         let mut world = World::new();
         let phases = PhaseStack::new(Box::new(InitGame::new()), &mut world);
         let ui = GameUi {};
@@ -30,6 +31,8 @@ impl Game {
     }
 
     pub fn init(&mut self) {
+        log!("Game init");
+        log!("Game init: calling load_mission");
         if let Err(err) = self.load_mission() {
             log!("Failed to load mission {}", err);
             return;
@@ -40,7 +43,7 @@ impl Game {
     fn load_mission(&mut self) -> Result<(), String> {
         let game_data = GameData::load()?;
         let mission_data = load_defs::<MissionData>("missions/mission_01.toml")
-            .map_err(|e| format!("mission_01.toml: {e:?}"))?;
+            .map_err(|e| format!("mission_01.toml: {e}"))?;
 
         log!("Spawning mission");
         let loadout = [1, 2, 3];
@@ -49,6 +52,7 @@ impl Game {
 
     fn start_phase(&mut self) {
         let test_string = "start";
+        log!("Game starting phase: {}", test_string);
 
         match test_string {
             "start" => {
