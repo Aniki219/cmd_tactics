@@ -6,6 +6,7 @@ use crate::model::transient::cat::ability::AbilityHotKey;
 pub struct SelectList {
     pub items: Vec<SelectListItem>,
     state: ListState,
+    pub submitted: Option<String>
 }
 
 #[derive(Clone)]
@@ -37,12 +38,26 @@ impl SelectList {
         Self {
             items,
             state: ListState::default().with_selected(Some(0)),
+            submitted: None
         }
     }
     pub fn handle_input(&mut self, key: KeyEvent) {
         match key.code {
             KeyCode::Up => self.prev(),
             KeyCode::Down => self.next(),
+            KeyCode::Char('a') => self.submit(self.selected().name),
+            KeyCode::Char('s') => self.submit(String::from("Cancel")),
+            KeyCode::Char(c) => if let Some((_key, name)) = self
+                .items
+                .iter()
+                .filter_map(|s| {
+                    if let Some(key) = s.hotkey {
+                        Some((key, s.name.clone()))
+                    } else { None }
+                })
+                .find(|(key, _name)| key.to_string().to_uppercase() == c.to_string().to_uppercase()) {
+                    self.submit(name.clone());
+                },
             _ => (),
         }
     }
@@ -67,6 +82,10 @@ impl SelectList {
 
     pub fn selected(&self) -> SelectListItem {
         self.items[self.state.selected().unwrap_or_default()].clone()
+    }
+
+    fn submit(&mut self, action: String) {
+        self.submitted = Some(action);
     }
 }
 

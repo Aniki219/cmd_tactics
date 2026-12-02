@@ -3,7 +3,9 @@ id = 1
 name = "Flareon"
 xp = 10000
 [cats.1.abilities]
-Q = 'aloof step'
+Q = 'pounce'
+W = 'fling'
+E = 'aloof step'
 
 [cats.2]
 id = 2

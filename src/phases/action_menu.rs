@@ -65,9 +65,10 @@ impl Phase for ActionMenuState {
             return Transition::Reset(Box::new(PlayerTurnState::new(pos)));
         };
 
-        match key.code {
-            KeyCode::Char('s') => return Transition::Pop(None),
-            KeyCode::Char('a') => match self.menu.selected().name.as_str() {
+        if let Some(action) = self.menu.submitted.take() {
+            log!("ActionMenu: {}", action);
+            match action.as_str() {
+                "Cancel" => return Transition::Pop(None),
                 "Attack" => {
                     let Some(first_target_pos) = world
                         .get_cats_in_range(pos, Some(EntityKind::Enemy(0)))
@@ -81,14 +82,13 @@ impl Phase for ActionMenuState {
                         pos,
                         first_target_pos,
                     )));
-                }
+                },
                 "End" => {
                     cat.acted = true;
                     return Transition::Reset(Box::new(PlayerTurnState::new(pos)));
                 }
-                _ => {}
-            },
-            _ => {}
+                _ => {warn!("No ActionMenu Handler for: {action}")}
+            }
         }
         Transition::None
     }
