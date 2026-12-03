@@ -82,20 +82,24 @@ impl ActionMenuState {
                             ability.name.clone(),
                             ActionMenuItems::Ability(ability.name.clone()),
                         )
-                        .hotkey(Some(slot))
+                        .hotkey(slot)
+                        .cooldown(ability.current_cd, ability.cd)
+                        .cost(ability.cost)
+                        .details(vec![ability.description.clone()])
                     })
             });
 
         once(
             SelectListItem::new(
-                "Attack",
+                "Attack".to_string(),
                 ActionMenuItems::Attack,
             )
+            .cost(1)
             .disabled(attacked),
         )
         .chain(ability_items)
         .chain(once(SelectListItem::new(
-            "End",
+            "End".to_string(),
             ActionMenuItems::End,
         )))
         .collect()

@@ -6,9 +6,9 @@ use crate::model::defs::ability::AbilityData;
 pub struct CatAbility {
     pub name: String,
     pub description: String,
-    pub cd: i32,
-    pub current_cd: i32,
-    pub cost: i32,
+    pub cd: u32,
+    pub current_cd: u32,
+    pub cost: u32,
 }
 
 impl From<(String, AbilityData)> for CatAbility {
@@ -18,7 +18,7 @@ impl From<(String, AbilityData)> for CatAbility {
             name,
             description: data.desc,
             cd: data.cd,
-            current_cd: data.cd,
+            current_cd: 0,
             cost: data.cost,
         }
     }

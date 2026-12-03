@@ -4,8 +4,8 @@ use serde::Deserialize;
 
 #[derive(Deserialize, Clone)]
 pub struct AbilityData {
-    pub cd: i32,
-    pub cost: i32,
+    pub cd: u32,
+    pub cost: u32,
     pub desc: String,
 }
 

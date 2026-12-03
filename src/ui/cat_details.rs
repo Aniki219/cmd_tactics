@@ -1,9 +1,5 @@
 use ratatui::{
-    buffer::Buffer,
-    layout::{HorizontalAlignment::Center, Rect},
-    style::{Color, Style},
-    text::Line,
-    widgets::{Block, Padding, Paragraph, StatefulWidget, Widget},
+    buffer::Buffer, layout::{Constraint, HorizontalAlignment::Center, Layout, Rect}, style::{Color, Style}, text::{Line, ToText}, widgets::{Block, Padding, Paragraph, StatefulWidget, Widget},
 };
 
 use crate::model::transient::cat::Cat;
@@ -20,24 +16,48 @@ impl<'a> CatDetails<'a> {
 
 impl StatefulWidget for CatDetails<'_> {
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut CatDetailsWidgetState) {
-        let mut lines = Vec::<Line>::new();
+        let [title_area, body_area] =
+            Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(area);
 
-        lines.push(Line::raw(self.cat.name.clone()).style(Style::new().fg(state.color)));
-        lines.push(Line::raw(format!("LVL: {}", self.cat.level)));
-        lines.push(Line::raw(
-            self.cat.health().to_string() + "/" + self.cat.max_health().to_string().as_str(),
-        ));
+        Line::raw(format!(
+            "{} - LVL: {}",
+            self.cat.name, self.cat.level
+        ))
+        .style(Style::new().fg(state.color))
+        .centered()
+        .render(title_area, buf);
 
-        lines.push(Line::raw(format!("ATK: {}", self.cat.attack())));
-        lines.push(Line::raw(format!("DEF: {}", self.cat.defense())));
-        lines.push(Line::raw(format!("SPE: {}", self.cat.special())));
-        lines.push(Line::raw(format!("RES: {}", self.cat.resistance())));
-        lines.push(Line::raw(format!("SPD: {}", self.cat.speed())));
+        let lines = vec![
+            Line::raw(format!(
+                " HP: {}/{}",
+                self.cat.health(),
+                self.cat.max_health()
+            )),
+            Line::raw(format!(
+                "ATK: {}",
+                self.cat.attack()
+            )),
+            Line::raw(format!(
+                "DEF: {}",
+                self.cat.defense()
+            )),
+            Line::raw(format!(
+                "SPE: {}",
+                self.cat.special()
+            )),
+            Line::raw(format!(
+                "RES: {}",
+                self.cat.resistance()
+            )),
+            Line::raw(format!(
+                "SPD: {}",
+                self.cat.speed()
+            )),
+        ];
 
         Paragraph::new(lines)
-            .alignment(Center)
-            .block(Block::new().padding(Padding::new(1, 1, 0, 0)))
-            .render(area, buf);
+            .block(Block::new().padding(Padding::new(2, 1, 1, 0)))
+            .render(body_area, buf);
     }
 
     type State = CatDetailsWidgetState;

@@ -20,7 +20,7 @@ use crate::{
     ui::renderable::Renderable,
 };
 
-pub const GRID_WIDTH: u16 = 54;
+pub const GRID_WIDTH: u16 = 50;
 pub const GRID_HEIGHT: u16 = 20;
 
 const MAX_WIDTH: u16 = 74;
