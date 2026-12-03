@@ -1,39 +1,65 @@
 use crossterm::event::KeyCode;
 use ratatui::{Frame, style::Color};
+use strum::Display;
 
 use crate::{
-    model::transient::world::World, phases::{
+    model::transient::world::World,
+    phases::{
         Phase, Transition, UiTheme,
         end_turn::{EndTurnState, Turn},
-    }, ui::{game_ui::Panels, select_list::{SelectList, SelectListItem}},
+        field_menu::FieldMenuItems::*,
+    },
+    ui::{
+        game_ui::Panels,
+        select_list::{SelectList, SelectListItem},
+    },
 };
-pub const FIELD_MENU_ITEMS: [&str; 3] = ["Cats", "Yield", "End Turn"];
+
+#[derive(Display, Clone, PartialEq, Eq)]
+enum FieldMenuItems {
+    Cats,
+    Yield,
+    EndTurn,
+}
 
 pub struct FieldMenuState {
-    menu: SelectList,
+    menu: SelectList<FieldMenuItems>,
 }
 
 impl FieldMenuState {
     pub fn new() -> Self {
         Self {
-            menu: SelectList::new(FIELD_MENU_ITEMS.iter().map(|s| SelectListItem::new(*s, None)).collect()),
+            menu: SelectList::new(
+                vec![Cats, Yield, EndTurn]
+                    .iter()
+                    .map(|action| SelectListItem::new(action.to_string(), action.clone()))
+                    .collect(),
+            ),
         }
     }
 }
 
 impl Phase for FieldMenuState {
     fn handle_input(&mut self, key: crossterm::event::KeyEvent, _world: &mut World) -> Transition {
-        self.menu.handle_input(key);
+        self.menu
+            .handle_input(key);
 
         match key.code {
             KeyCode::Char('s') => return Transition::Pop(None),
-            KeyCode::Char('a') => match self.menu.selected().name.as_str() {
-                "End Turn" => {
+            _ => {}
+        };
+
+        if let Some(action) = self
+            .menu
+            .submitted
+            .take()
+        {
+            match action {
+                EndTurn => {
                     return Transition::Reset(Box::new(EndTurnState::new(Turn::Player)));
                 }
                 _ => {}
-            },
-            _ => {}
+            }
         }
         Transition::None
     }
