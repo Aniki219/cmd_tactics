@@ -15,12 +15,24 @@ pub struct Renderable {
 impl From<&Entity> for Renderable {
     fn from(e: &Entity) -> Self {
         let (glyph, color) = e.glyph_and_color();
-        Self {
-            pos: e.pos,
+        Renderable::new(
+            e.pos,
             glyph,
             color,
-            layer: e.layer,
-            blink: false,
+            e.layer,
+            false
+        )
+    }
+}
+
+impl Renderable {
+    pub fn new(pos: Coordinate, glyph: String, color: Color, layer: Layer, blink: bool) -> Self {
+        Self {
+            pos,
+            glyph,
+            color,
+            layer,
+            blink,
         }
     }
 }

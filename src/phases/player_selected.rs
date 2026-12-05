@@ -8,21 +8,21 @@ use crate::{
         },
     }, phases::{
         CursorPayload, Payload, Phase, Transition, action_menu::ActionMenuState
-    }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, cursor::Cursor, game_ui::Panels, hud::Hud, renderable::Renderable},
+    }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, cursor::Cursor, game_ui::Panels, hud::Hud, renderable::Renderable, select_grid::SelectGrid},
 };
 
 pub struct PlayerSelectedState {
     cat_id: EntityId,
     cursor: Cursor,
-    tiles: Vec<Renderable>,
+    select_grid: SelectGrid,
 }
 
 impl PlayerSelectedState {
     pub fn new(cursor_pos: Coordinate, cat_id: EntityId) -> Self {
         Self {
             cursor: Cursor::new(cursor_pos),
-            cat_id,
-            tiles: Vec::new(),
+            select_grid: SelectGrid::new(cursor_pos, 0),
+            cat_id
         }
     }
 
@@ -34,7 +34,7 @@ impl PlayerSelectedState {
             {
                 return Transition::None;
             };
-            if self.tiles.iter().any(|t| t.pos == self.cursor.pos) {
+            if self.select_grid.render().iter().any(|t| t.pos == self.cursor.pos) {
                 world.move_to(self.cat_id, self.cursor.pos);
                 match ActionMenuState::new(self.cat_id, world) {
                     Ok(state) => return Transition::Push(Box::new(state)),
@@ -58,9 +58,8 @@ impl Phase for PlayerSelectedState {
         let Some(cat) = world.players.get(&self.cat_id) else {
             return Transition::None;
         };
-        let step = cat.speed();
 
-        self.tiles = self.get_move_tiles(origin, step);
+        self.select_grid.size = cat.speed();
 
         Transition::None
     }
@@ -87,10 +86,10 @@ impl Phase for PlayerSelectedState {
             KeyCode::Char('a') => return self.confirm(world),
             KeyCode::Char('s') => return  Transition::Pop(None),
 
-            KeyCode::Left => self.cursor.move_by(-1, 0, world),
-            KeyCode::Right => self.cursor.move_by(1, 0, world),
-            KeyCode::Up => self.cursor.move_by(0, -1, world),
-            KeyCode::Down => self.cursor.move_by(0, 1, world),
+            KeyCode::Left => self.cursor.move_by(-1, 0),
+            KeyCode::Right => self.cursor.move_by(1, 0),
+            KeyCode::Up => self.cursor.move_by(0, -1),
+            KeyCode::Down => self.cursor.move_by(0, 1),
             _ => {},
         };
         Transition::None
@@ -110,7 +109,7 @@ impl Phase for PlayerSelectedState {
     }
 
     fn renderables(&self, _world: &World) -> Vec<Renderable> {
-        self.tiles
+        self.select_grid.render()
             .iter()
             .map(|t| t.clone())
             .chain(vec![self.cursor.render()])

@@ -52,24 +52,6 @@ pub trait Phase {
     fn theme(&self) -> UiTheme {
         UiTheme::default()
     }
-
-    fn get_move_tiles(&mut self, origin: Coordinate, step: i32) -> Vec<Renderable> {
-        let mut tiles = Vec::<Renderable>::new();
-        for i in -step..=step {
-            for j in -step..=step {
-                if i.abs() + j.abs() < step {
-                    tiles.push(Renderable {
-                        pos: origin.plus(Coordinate(i, j)),
-                        glyph: String::from(MOVE_TILE),
-                        color: White,
-                        layer: BackgroundUi,
-                        blink: false,
-                    });
-                }
-            }
-        };
-        tiles
-    }
 }
 
 pub enum Transition {
