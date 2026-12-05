@@ -1,10 +1,8 @@
 use std::collections::HashMap;
 
-use serde::Deserialize;
-use tracing::Level;
 
 use crate::model::{
-    defs::{ability::{AbilityData, AbilityRegistry}, species::SpeciesData}, persistent::player_cat::{Experience, PlayerCat}, transient::{cat::ability::{AbilityHotKey, CatAbility}, entity::EntityId, stat::Stat},
+    defs::species::SpeciesData, transient::{cat::ability::{AbilityHotKey, CatAbility}, entity::EntityId},
 };
 
 pub mod ability;

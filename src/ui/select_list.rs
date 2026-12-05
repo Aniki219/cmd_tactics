@@ -68,7 +68,6 @@ impl<T> SelectListItem<T> {
         self
     }
 
-    /// Footer text for this item (empty for plain items).
     fn footer_lines(&self) -> Vec<String> {
         let mut lines = vec![];
         if let Some(cd) = self.cooldown {

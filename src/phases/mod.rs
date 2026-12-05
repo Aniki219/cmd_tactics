@@ -1,10 +1,10 @@
 use std::any::Any;
 
 use crossterm::event::KeyEvent;
-use ratatui::Frame;
+use ratatui::{Frame, style::Color::White};
 
 use crate::{
-    log, model::{common::Coordinate, transient::world::World}, ui::{game_ui::{Panels, UiTheme}, hud::Hud, renderable::Renderable}, 
+    log, model::{common::{Coordinate, Layer::BackgroundUi, MOVE_TILE}, transient::world::World}, ui::{game_ui::{Panels, UiTheme}, hud::Hud, renderable::Renderable}, 
 };
 
 pub mod action_menu;
@@ -18,6 +18,7 @@ pub mod player_selected;
 pub mod player_turn;
 pub mod drop_loot;
 pub mod mission_complete;
+pub mod ability_actions;
 
 pub trait Phase {
     fn name(&self) -> &str {
@@ -50,6 +51,24 @@ pub trait Phase {
 
     fn theme(&self) -> UiTheme {
         UiTheme::default()
+    }
+
+    fn get_move_tiles(&mut self, origin: Coordinate, step: i32) -> Vec<Renderable> {
+        let mut tiles = Vec::<Renderable>::new();
+        for i in -step..=step {
+            for j in -step..=step {
+                if i.abs() + j.abs() < step {
+                    tiles.push(Renderable {
+                        pos: origin.plus(Coordinate(i, j)),
+                        glyph: String::from(MOVE_TILE),
+                        color: White,
+                        layer: BackgroundUi,
+                        blink: false,
+                    });
+                }
+            }
+        };
+        tiles
     }
 }
 

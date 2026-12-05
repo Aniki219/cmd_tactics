@@ -1,7 +1,9 @@
+use std::vec;
+
 use serde::Deserialize;
 use strum::{AsRefStr, Display, IntoStaticStr};
 
-use crate::model::defs::ability::AbilityData;
+use crate::{model::{defs::ability::AbilityData, transient::cat::ability::AbilityActions::*}, phases::ability_actions::AbilityActions};
 
 pub struct CatAbility {
     pub name: String,
@@ -9,6 +11,7 @@ pub struct CatAbility {
     pub cd: u32,
     pub current_cd: u32,
     pub cost: u32,
+    pub actions: Vec<AbilityActions>,
 }
 
 impl From<(String, AbilityData)> for CatAbility {
@@ -20,6 +23,7 @@ impl From<(String, AbilityData)> for CatAbility {
             cd: data.cd,
             current_cd: 0,
             cost: data.cost,
+            actions: vec![Blink(5)]
         }
     }
 }

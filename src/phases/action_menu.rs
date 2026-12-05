@@ -16,7 +16,7 @@ use crate::{
         common::{Coordinate, Layer::BackgroundUi},
         transient::{
             cat::ability::{
-                AbilityHotKey::{self, E, Q, W},
+                AbilityHotKey::{self},
                 CatAbility,
             },
             entity::{EntityId, EntityKind},

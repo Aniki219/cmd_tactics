@@ -1,35 +1,26 @@
 use crossterm::event::{KeyCode, KeyEvent};
-use ratatui::{
-    Frame, style::Color::White,
-
-};
+use ratatui::Frame;
 
 use crate::{
     log, model::{
-        common::{Coordinate, Layer::{self, BackgroundUi, ForegroundUi}, MOVE_TILE}, transient::{
+        common::{Coordinate, Layer::{self}}, transient::{
             entity::EntityId, world::World,
         },
     }, phases::{
         CursorPayload, Payload, Phase, Transition, action_menu::ActionMenuState
-    }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, game_ui::Panels, hud::Hud, renderable::Renderable},
+    }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, cursor::Cursor, game_ui::Panels, hud::Hud, renderable::Renderable},
 };
 
 pub struct PlayerSelectedState {
     cat_id: EntityId,
-    cursor: Renderable,
+    cursor: Cursor,
     tiles: Vec<Renderable>,
 }
 
 impl PlayerSelectedState {
     pub fn new(cursor_pos: Coordinate, cat_id: EntityId) -> Self {
         Self {
-            cursor: Renderable {
-                pos: cursor_pos,
-                glyph: String::from("[]"),
-                color: White,
-                layer: ForegroundUi,
-                blink: false,
-            },
+            cursor: Cursor::new(cursor_pos),
             cat_id,
             tiles: Vec::new(),
         }
@@ -69,19 +60,7 @@ impl Phase for PlayerSelectedState {
         };
         let step = cat.speed();
 
-        for i in -step..=step {
-            for j in -step..=step {
-                if i.abs() + j.abs() < step {
-                    self.tiles.push(Renderable {
-                        pos: origin.plus(Coordinate(i, j)),
-                        glyph: String::from(MOVE_TILE),
-                        color: White,
-                        layer: BackgroundUi,
-                        blink: false,
-                    });
-                }
-            }
-        }
+        self.tiles = self.get_move_tiles(origin, step);
 
         Transition::None
     }
@@ -101,27 +80,20 @@ impl Phase for PlayerSelectedState {
     }
 
     fn handle_input(&mut self, key: KeyEvent, world: &mut World) -> Transition {
-        let mut move_cursor = |x, y| {
-            self.cursor.pos = self.cursor.pos.plus(Coordinate(x, y));
-
-            // If the cursor moves ontop of an Entity it should blink
-            self.cursor.blink = world.at(self.cursor.pos).any(|_| true);
-            return Transition::None;
-        };
-
         match key.code {
             // Pressing A on a MoveTile should move you there
             // on an Entity should do nothing
             // on an empty tile should cancel the move command and return to catTurn
-            KeyCode::Char('a') => self.confirm(world),
-            KeyCode::Char('s') => Transition::Pop(None),
+            KeyCode::Char('a') => return self.confirm(world),
+            KeyCode::Char('s') => return  Transition::Pop(None),
 
-            KeyCode::Left => move_cursor(-1, 0),
-            KeyCode::Right => move_cursor(1, 0),
-            KeyCode::Up => move_cursor(0, -1),
-            KeyCode::Down => move_cursor(0, 1),
-            _ => Transition::None,
-        }
+            KeyCode::Left => self.cursor.move_by(-1, 0, world),
+            KeyCode::Right => self.cursor.move_by(1, 0, world),
+            KeyCode::Up => self.cursor.move_by(0, -1, world),
+            KeyCode::Down => self.cursor.move_by(0, 1, world),
+            _ => {},
+        };
+        Transition::None
     }
 
     fn render(&mut self, world: &World, frame: &mut Frame, panels: &mut Panels) {
@@ -141,7 +113,7 @@ impl Phase for PlayerSelectedState {
         self.tiles
             .iter()
             .map(|t| t.clone())
-            .chain(vec![self.cursor.clone()])
+            .chain(vec![self.cursor.render()])
             .collect()
     }
 }

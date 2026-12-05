@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use ratatui::style::Color;
 use std::mem::discriminant;
 
-use crate::{log, model::{common::{Coordinate, Layer}, defs::{ability::AbilityRegistry, mission::EnemySpawnData, species::SpeciesData}, persistent::player_cat::{Experience, PlayerCat}, transient::{cat::{Cat, ability::{AbilityHotKey, CatAbility}}, entity::{Entity, EntityId, EntityKind}}}, ui::renderable::Renderable, util::colors::CAT_COLORS, warn};
+use crate::{log, model::{common::{Coordinate, Layer}, defs::{ability::AbilityRegistry, mission::EnemySpawnData, species::SpeciesData}, persistent::player_cat::PlayerCat, transient::{cat::{Cat, ability::{AbilityHotKey, CatAbility}}, entity::{Entity, EntityId, EntityKind}}}, ui::renderable::Renderable, util::colors::CAT_COLORS, warn};
 
 
 pub enum Side {
@@ -65,7 +65,7 @@ impl World {
         .abilities
         .iter()
         .filter_map(|(k, v)| {
-            let key = k.as_ref().to_string();
+            let _key = k.as_ref().to_string();
             ability_defs
             .get(v.clone()).or_else(|| {
                 warn!("No ability found named: {}", v);
@@ -101,7 +101,7 @@ impl World {
         let abilities = species
             .abilities
             .iter()
-            .filter_map(|(k, v)| {
+            .filter_map(|(k, _v)| {
                 let key = k.as_ref().to_string();
                 ability_defs
                     .get(key.clone())

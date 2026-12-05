@@ -4,3 +4,4 @@ pub mod hud;
 pub mod select_list;
 pub mod text_cycler;
 pub mod renderable;
+pub mod cursor;

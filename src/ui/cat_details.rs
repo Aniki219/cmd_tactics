@@ -1,5 +1,5 @@
 use ratatui::{
-    buffer::Buffer, layout::{Constraint, HorizontalAlignment::Center, Layout, Rect}, style::{Color, Style}, text::{Line, ToText}, widgets::{Block, Padding, Paragraph, StatefulWidget, Widget},
+    buffer::Buffer, layout::{Constraint, Layout, Rect}, style::{Color, Style}, text::Line, widgets::{Block, Padding, Paragraph, StatefulWidget, Widget},
 };
 
 use crate::model::transient::cat::Cat;

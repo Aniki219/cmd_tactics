@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::model::{common::Coordinate, defs::ability::AbilityData, persistent::player_cat::Experience};
+use crate::model::{common::Coordinate, persistent::player_cat::Experience};
 
 #[allow(dead_code)]
 #[derive(Deserialize)]

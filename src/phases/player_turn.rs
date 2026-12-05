@@ -2,9 +2,9 @@ use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::{Frame, style::Color::White};
 
 use crate::{
-    log, model::{
+    model::{
         common::{Coordinate, Layer::ForegroundUi}, transient::{
-            entity::{EntityId, EntityKind}, world::{self, World},
+            entity::{EntityId, EntityKind}, world::World,
         },
     }, phases::{
         CursorPayload, Phase, Transition, end_turn::{EndTurnState, Turn}, field_menu::FieldMenuState, player_selected::PlayerSelectedState,
