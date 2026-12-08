@@ -107,7 +107,7 @@ impl Phase for PlayerTurnState {
         if let Some(hover) = world.at(self.cursor.pos).find(|e| {
             matches!(e.kind, EntityKind::Cat(_)) || matches!(e.kind, EntityKind::Enemy(_))
         }) {
-            if let (Some(cat), Some(entity)) = (world.get_cat(&hover.id), world.get(hover.id)) {
+            if let (Some(cat), Some(entity)) = (world.get_cat(hover.id), world.get(hover.id)) {
                 let (glyph, color) = entity.glyph_and_color();
                 frame.render_stateful_widget(
                     CatDetails::new(cat),

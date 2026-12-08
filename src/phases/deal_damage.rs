@@ -67,8 +67,8 @@ impl Phase for DealDamageState {
                     match source_kind {
                         EntityKind::Cat(_) => {
                             if let (Some(source), Some(target)) = (
-                                world.get_cat(&self.source_id),
-                                world.get_cat(&self.target_id),
+                                world.get_cat(self.source_id),
+                                world.get_cat(self.target_id),
                             ) && target.health() <= 0
                             {
                                 return Transition::Push(Box::new(DropLootState::new(
@@ -104,8 +104,8 @@ impl Phase for DealDamageState {
     fn on_enter(&mut self, world: &mut World) -> Transition {
         // Read phase: shared borrows only, ending once we've computed values
         let (Some(source), Some(target), Some(target_entity)) = (
-            world.get_cat(&self.source_id),
-            world.get_cat(&self.target_id),
+            world.get_cat(self.source_id),
+            world.get_cat(self.target_id),
             world.entities.get(&self.target_id),
         ) else {
             return Transition::None;
@@ -122,8 +122,8 @@ impl Phase for DealDamageState {
         });
 
         let (Some(source), Some(target)) = (
-            world.get_cat(&self.source_id),
-            world.get_cat(&self.target_id),
+            world.get_cat(self.source_id),
+            world.get_cat(self.target_id),
         ) else {
             return Transition::None;
         };
@@ -135,7 +135,7 @@ impl Phase for DealDamageState {
 
         // Write phase: the shared borrows above are no longer used, so they end here
         world
-            .cat_mut(&self.target_id)
+            .cat_mut(self.target_id)
             .map(|t| t.take_damage(self.damage));
 
         Transition::None

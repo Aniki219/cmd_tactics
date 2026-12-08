@@ -98,7 +98,7 @@ impl Phase for PlayerAttackState {
             Layout::vertical([Constraint::Fill(1), Constraint::Fill(1)]).areas(panels.menu_area());
 
         if let (Some(source_cat), Some(source_entity)) =
-            (world.get_cat(&self.cat_id), world.get(self.cat_id))
+            (world.get_cat(self.cat_id), world.get(self.cat_id))
         {
             let (glyph, color) = source_entity.glyph_and_color();
             frame.render_stateful_widget(
@@ -109,7 +109,7 @@ impl Phase for PlayerAttackState {
         }
 
         if let Some((target_cat, target_entity)) = world.at(self.cursor.pos).find_map(|e| {
-            let cat = world.get_cat(&e.id);
+            let cat = world.get_cat(e.id);
             let entity = world.get(e.id);
             cat.zip(entity)
         }) {

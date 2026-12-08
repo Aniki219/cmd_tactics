@@ -11,8 +11,7 @@ use strum::Display;
 use tracing::warn;
 
 use crate::{
-    log,
-    model::{
+    log, model::{
         common::{Coordinate, Layer::BackgroundUi},
         transient::{
             cat::ability::{
@@ -22,14 +21,9 @@ use crate::{
             entity::{EntityId, EntityKind},
             world::World,
         },
-    },
-    phases::{
-        Phase, Transition, UiTheme,
-        action_menu::ActionMenuItems::*,
-        player_attack::{AttackPayload, PlayerAttackState},
-        player_turn::PlayerTurnState,
-    },
-    ui::{
+    }, phases::{
+        Phase, Transition, UiTheme, action_menu::ActionMenuItems::*, menu::{MenuPayload, MenuState}, player_attack::{AttackPayload, PlayerAttackState}, player_turn::PlayerTurnState,
+    }, ui::{
         game_ui::Panels,
         renderable::Renderable,
         select_list::{SelectList, SelectListItem},
@@ -45,27 +39,39 @@ pub enum ActionMenuItems {
 
 pub struct ActionMenuState {
     cat_id: EntityId, // EntityId of the cat performing the action
-    menu: SelectList<ActionMenuItems>,
-
     attacked: bool,
 }
 
 impl ActionMenuState {
-    pub fn new(cat_id: EntityId, world: &World) -> Result<Self, &'static str> {
-        let Some(abilities) = world
-            .get_cat(&cat_id)
-            .map(|c| &c.abilities)
-        else {
-            return Err("Failed to create ActionMenuState");
+    pub fn new(cat_id: EntityId) -> Self {
+        Self {
+            cat_id,
+            attacked: false,
+        }
+    }
+
+    pub fn open_menu(&self, world: &World) -> Transition {
+        let (Some(cat), Some(entity)) = world.cat_entity(self.cat_id) else {
+            return Transition::Pop(None);
         };
 
-        let actions = Self::create_action_menu(abilities, false);
+        let actions = Self::create_action_menu(&cat.abilities, self.attacked);
 
-        Ok(Self {
-            cat_id,
-            menu: SelectList::new(actions),
-            attacked: false,
-        })
+        Transition::Push(Box::new(
+            MenuState::<ActionMenuItems>::new(cat.name.clone(), actions)
+                .theme(UiTheme {
+                    field_color: Color::White,
+                    menu_color: Color::Yellow,
+                    ..Default::default()
+                })
+                .with_renderables(vec![Renderable {
+                    pos: entity.prev_pos,
+                    glyph: "X ".to_string(),
+                    color: Color::Red,
+                    layer: BackgroundUi,
+                    blink: false,
+                }]),
+        ))
     }
 
     fn create_action_menu(
@@ -85,7 +91,9 @@ impl ActionMenuState {
                         .hotkey(slot)
                         .cooldown(ability.current_cd, ability.cd)
                         .cost(ability.cost)
-                        .details(vec![ability.description.clone()])
+                        .details(vec![
+                            ability.description.clone(),
+                        ])
                     })
             });
 
@@ -104,128 +112,84 @@ impl ActionMenuState {
         )))
         .collect()
     }
-}
 
-impl Phase for ActionMenuState {
-    fn handle_input(&mut self, key: crossterm::event::KeyEvent, world: &mut World) -> Transition {
-        self.menu.handle_input(key);
-        let Some(pos) = world
-            .get(self.cat_id)
-            .map(|e| e.pos)
-        else {
-            return Transition::Reset(Box::new(
-                PlayerTurnState::new(Coordinate::center()),
-            ));
+    pub fn handle_action(&self, action: ActionMenuItems, world: &mut World) -> Transition {
+        let Some(entity_pos) = world.get(self.cat_id).map(|entity| entity.pos) else {
+            return Transition::Pop(None);
         };
-        let Some(cat) = world
-            .players
-            .get_mut(&self.cat_id)
-        else {
-            return Transition::Reset(Box::new(
-                PlayerTurnState::new(pos),
-            ));
+        let Some(cat) = world.cat_mut(self.cat_id) else {
+            return Transition::Pop(None);
         };
-
-        match key.code {
-            KeyCode::Char('s') => return Transition::Pop(None),
-            _ => {}
-        };
-
-        if let Some(action) = self.menu.submitted.take() {
-            log!("ActionMenu: {}", action);
-            match action {
-                Attack => {
-                    let Some(first_target_pos) = world
-                        .get_cats_in_range(
-                            pos,
-                            Some(EntityKind::Enemy(0)),
-                        )
-                        .iter()
-                        .find_map(|cat| {
-                            world
-                                .get(cat.id)
-                                .map(|e| e.pos)
-                        })
-                    else {
-                        return Transition::None;
-                    };
-                    return Transition::Push(Box::new(
-                        PlayerAttackState::new(
-                            self.cat_id,
-                            pos,
-                            first_target_pos,
-                        ),
-                    ));
-                }
-                End => {
-                    cat.acted = true;
-                    return Transition::Reset(Box::new(
-                        PlayerTurnState::new(pos),
-                    ));
-                }
-                _ => {
-                    warn!("No ActionMenu Handler for: {action}")
-                }
+        log!("ActionMenu: {}", action);
+        match action {
+            Attack => {
+                let Some(first_target_pos) = world
+                    .get_cats_in_range(
+                        entity_pos,
+                        Some(EntityKind::Enemy(0)),
+                    )
+                    .iter()
+                    .find_map(|cat| {
+                        world
+                            .get(cat.id)
+                            .map(|e| e.pos)
+                    })
+                else {
+                    return Transition::None;
+                };
+                return Transition::Push(Box::new(
+                    PlayerAttackState::new(
+                        self.cat_id,
+                        entity_pos,
+                        first_target_pos,
+                    ),
+                ));
+            }
+            End => {
+                cat.acted = true;
+                return Transition::Reset(Box::new(
+                    PlayerTurnState::new(entity_pos),
+                ));
+            }
+            _ => {
+                warn!("No ActionMenu Handler for: {action}");
             }
         }
         Transition::None
     }
+}
 
-    fn on_resume(&mut self, _world: &mut World, payload: Option<super::Payload>) -> Transition {
+impl Phase for ActionMenuState {
+    fn on_enter(&mut self, world: &mut World) -> Transition {
+        return self.open_menu(world);
+    }
+
+    fn on_resume(&mut self, world: &mut World, payload: Option<super::Payload>) -> Transition {
+        // A None payload on resume means 'cancel'
         let Some(p) = payload else {
-            return Transition::None;
+            return Transition::Pop(None);
         };
 
-        if let Ok(attack) = p.take::<AttackPayload>() {
-            self.attacked = attack.0.is_some();
-        }
+        // Handle menu action payload
+        let p = match p.take::<MenuPayload<ActionMenuItems>>() {
+            Ok(menu) => return self.handle_action(menu.action, world),
+            Err(p) => p,
+        };
 
+        let p = match p.take::<AttackPayload>() {
+            Ok(attack) => {
+                self.attacked = attack.0.is_some();
+                return self.open_menu(world);
+            },
+            Err(p) => p
+        };
+
+        drop(p);
         warn!(
             "Phase {}: Received payload with no hook",
             self.name()
         );
 
         Transition::None
-    }
-
-    fn renderables(&self, world: &World) -> Vec<Renderable> {
-        let Some(cat) = world.get(self.cat_id) else {
-            return Vec::<Renderable>::new();
-        };
-        vec![Renderable {
-            pos: cat.prev_pos,
-            glyph: "X ".to_string(),
-            color: Color::Red,
-            layer: BackgroundUi,
-            blink: false,
-        }]
-    }
-
-    fn render(&mut self, world: &World, frame: &mut Frame, panels: &mut Panels) {
-        let Some(cat) = world
-            .players
-            .get(&self.cat_id)
-        else {
-            return;
-        };
-        panels.menu(|area| {
-            let [name_area, list_area] =
-                Layout::vertical([Constraint::Length(3), Constraint::Min(1)]).areas(area);
-
-            frame.render_widget(
-                Paragraph::new(cat.name.clone()).style(Style::default().fg(Color::White)),
-                name_area,
-            );
-
-            frame.render_widget(&mut self.menu, list_area);
-        });
-    }
-
-    fn theme(&self) -> UiTheme {
-        UiTheme {
-            field_color: Color::White,
-            menu_color: Color::Yellow,
-            ..Default::default()
-        }
     }
 }

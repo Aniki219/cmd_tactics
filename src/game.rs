@@ -78,14 +78,7 @@ impl Game {
                     log!("No players");
                     return;
                 };
-                match ActionMenuState::new(id, &self.world) {
-                    Ok(state) => {
-                        self.phases.reset(Box::new(state), &mut self.world);
-                    }
-                    Err(e) => {
-                        log!(e);
-                    }
-                }
+                self.phases.reset(Box::new(ActionMenuState::new(id)), &mut self.world);
             }
             "enemy" => {
                 self.phases

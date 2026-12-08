@@ -141,7 +141,7 @@ impl Phase for EnemyTurnState {
             }
 
             SubPhase::Action => {
-                if let Some(cat) = world.cat_mut(&id) {
+                if let Some(cat) = world.cat_mut(id) {
                     cat.acted = true;
                 }
                 match self.pick_attack_target(id, world) {

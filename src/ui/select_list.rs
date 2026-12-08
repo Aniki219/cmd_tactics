@@ -15,7 +15,6 @@ use crate::model::transient::cat::ability::AbilityHotKey;
 pub struct SelectList<T> {
     pub items: Vec<SelectListItem<T>>,
     state: ListState,
-    pub submitted: Option<T>,
 }
 
 #[derive(Clone, Copy)]
@@ -33,6 +32,12 @@ pub struct SelectListItem<T> {
     pub cost: Option<u32>,
     pub cooldown: Option<Cooldown>,
     pub details: Vec<String>,
+}
+
+impl<T> Default for SelectList<T> {
+    fn default() -> Self {
+        Self { items: Default::default(), state: Default::default() }
+    }
 }
 
 impl<T> SelectListItem<T> {
@@ -77,10 +82,7 @@ impl<T> SelectListItem<T> {
             ));
         }
         if let Some(cost) = self.cost {
-            lines.push(format!(
-                "Cost: {}",
-                cost
-            ));
+            lines.push(format!("Cost: {}", cost));
         }
         lines.extend(self.details.iter().cloned());
         lines
@@ -92,14 +94,13 @@ impl<T: Clone> SelectList<T> {
         Self {
             items,
             state: ListState::default().with_selected(Some(0)),
-            submitted: None,
         }
     }
-    pub fn handle_input(&mut self, key: KeyEvent) {
+    pub fn handle_input(&mut self, key: KeyEvent) -> Option<T> {
         match key.code {
             KeyCode::Up => self.prev(),
             KeyCode::Down => self.next(),
-            KeyCode::Char('a') => self.submit(self.selected().action),
+            KeyCode::Char('a') => return Some(self.selected().action),
             KeyCode::Char(c) => {
                 if let Some((_key, action)) = self
                     .items
@@ -115,11 +116,12 @@ impl<T: Clone> SelectList<T> {
                         key.to_string().to_uppercase() == c.to_string().to_uppercase()
                     })
                 {
-                    self.submit(action);
+                    return Some(action);
                 }
             }
             _ => (),
         }
+        None
     }
 
     fn next(&mut self) {
@@ -154,10 +156,6 @@ impl<T: Clone> SelectList<T> {
             .selected()
             .unwrap_or_default()]
         .clone()
-    }
-
-    fn submit(&mut self, action: T) {
-        self.submitted = Some(action);
     }
 }
 

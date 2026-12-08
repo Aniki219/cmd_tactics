@@ -19,6 +19,7 @@ pub mod player_turn;
 pub mod drop_loot;
 pub mod mission_complete;
 pub mod ability_actions;
+pub mod menu;
 
 pub trait Phase {
     fn name(&self) -> &str {
@@ -70,7 +71,10 @@ impl Payload {
 
     /// Ok(value) if it's a T, otherwise gives the payload back so you can try another type.
     pub fn take<T: Any>(self) -> Result<T, Self> {
-        self.0.downcast::<T>().map(|b| *b).map_err(Payload)
+        match self.0.downcast::<T>() {
+            Ok(b) => Ok(*b),
+            Err(b) => Err(Payload(b))
+        }
     }
 }
 

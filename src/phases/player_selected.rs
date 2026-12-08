@@ -36,13 +36,7 @@ impl PlayerSelectedState {
             };
             if self.select_grid.render().iter().any(|t| t.pos == self.cursor.pos) {
                 world.move_to(self.cat_id, self.cursor.pos);
-                match ActionMenuState::new(self.cat_id, world) {
-                    Ok(state) => return Transition::Push(Box::new(state)),
-                    Err(e) => {
-                        log!(e);
-                        return Transition::None
-                    }
-                }
+                return Transition::Push(Box::new(ActionMenuState::new(self.cat_id)));
             };
 
             Transition::Pop(Some(Payload::new(CursorPayload(self.cursor.pos)))) // Invalid tile returns to cat turn
@@ -98,7 +92,7 @@ impl Phase for PlayerSelectedState {
     fn render(&mut self, world: &World, frame: &mut Frame, panels: &mut Panels) {
         frame.render_widget(Hud::new(world), panels.hud_area());
 
-        if let (Some(cat), Some(entity)) = (world.get_cat(&self.cat_id), world.get(self.cat_id)) {
+        if let (Some(cat), Some(entity)) = (world.get_cat(self.cat_id), world.get(self.cat_id)) {
             let (glyph, color) = entity.glyph_and_color();
             frame.render_stateful_widget(
                 CatDetails::new(&cat),

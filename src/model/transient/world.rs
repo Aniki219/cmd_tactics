@@ -195,14 +195,18 @@ impl World {
             .and_then(|(_, p)| self.entities.get(&p.id))
     }
 
-    pub fn cat_mut(&mut self, id: &EntityId) -> Option<&mut Cat> {
+    pub fn cat_mut(&mut self, id: EntityId) -> Option<&mut Cat> {
         self.players
-            .get_mut(id)
-            .or_else(|| self.enemies.get_mut(id))
+            .get_mut(&id)
+            .or_else(|| self.enemies.get_mut(&id))
     }
 
-    pub fn get_cat(&self, id: &EntityId) -> Option<&Cat> {
-        self.players.get(id).or_else(|| self.enemies.get(id))
+    pub fn get_cat(&self, id: EntityId) -> Option<&Cat> {
+        self.players.get(&id).or_else(|| self.enemies.get(&id))
+    }
+
+    pub fn cat_entity(&self, id: EntityId) -> (Option<&Cat>, Option<&Entity>) {
+        (self.get_cat(id), self.get(id))
     }
 
     pub fn get_cats_in_range(&self, pos: Coordinate, kind: Option<EntityKind>) -> Vec<&Cat> {
@@ -221,7 +225,7 @@ impl World {
             }
             None
         })
-        .filter_map(|id| self.get_cat(&id))
+        .filter_map(|id| self.get_cat(id))
         .collect::<Vec<&Cat>>()
     }
 }

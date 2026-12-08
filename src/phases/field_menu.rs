@@ -41,18 +41,7 @@ impl FieldMenuState {
 
 impl Phase for FieldMenuState {
     fn handle_input(&mut self, key: crossterm::event::KeyEvent, _world: &mut World) -> Transition {
-        self.menu
-            .handle_input(key);
-
-        match key.code {
-            KeyCode::Char('s') => return Transition::Pop(None),
-            _ => {}
-        };
-
-        if let Some(action) = self
-            .menu
-            .submitted
-            .take()
+        if let Some(action) = self.menu.handle_input(key)
         {
             match action {
                 EndTurn => {
