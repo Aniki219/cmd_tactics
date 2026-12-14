@@ -1,4 +1,3 @@
-use crossterm::event::KeyCode;
 use ratatui::{Frame, style::Color};
 use strum::Display;
 

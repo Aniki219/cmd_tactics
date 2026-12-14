@@ -18,6 +18,8 @@ pub struct MenuPayload<T> {
     pub action: T,
 }
 
+pub struct CancelPayload;
+
 pub struct MenuState<T> {
     pub list: SelectList<T>,
     pub header: String,
@@ -52,7 +54,7 @@ impl<T: Clone + 'static> Phase for MenuState<T> {
         _world: &mut crate::model::transient::world::World,
     ) -> super::Transition {
         if key.code == KeyCode::Char('s') {
-            return Transition::Pop(None);
+            return Transition::Pop(Some(Payload::new(CancelPayload)));
         }
 
         if let Some(action) = self.list.handle_input(key) {

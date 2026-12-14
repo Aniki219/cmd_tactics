@@ -1,6 +1,6 @@
 use ratatui::style::Color::White;
 
-use crate::{model::{common::{Coordinate, Layer::ForegroundUi}, transient::{entity::{Entity, EntityId}, world::World}}, ui::renderable::Renderable};
+use crate::{model::{common::{Coordinate, Layer::ForegroundUi}, transient::{entity::EntityId, world::World}}, ui::renderable::Renderable};
 
 
 pub struct Cursor {

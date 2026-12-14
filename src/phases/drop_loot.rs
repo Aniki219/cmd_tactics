@@ -1,17 +1,19 @@
 use crossterm::event::{KeyCode, KeyEvent};
-use ratatui::{
-    Frame,
-
-};
+use ratatui::Frame;
 
 use crate::{
     model::{
-        common::Coordinate, transient::{
-            cat::Cat, entity::EntityId, world::World,
-        },
-    }, phases::{
-        CursorPayload, Payload, Phase, Transition, UiTheme, mission_complete::MissionCompleteState,
-    }, ui::{game_ui::Panels, text_cycler::{CyclerEvent::Finished, TextCycler}},
+        common::Coordinate,
+        transient::{cat::Cat, entity::EntityId, world::World},
+    },
+    phases::{
+        Payload, Phase, Transition, UiTheme, mission_complete::MissionCompleteState,
+        player_attack::AttackPayload,
+    },
+    ui::{
+        game_ui::Panels,
+        text_cycler::{CyclerEvent::Finished, TextCycler},
+    },
 };
 
 pub struct DropLootState {
@@ -23,8 +25,14 @@ pub struct DropLootState {
 impl DropLootState {
     pub fn new(source: &Cat, target: &Cat) -> Self {
         let text = TextCycler::new(vec![
-            format!("{} was defeated!", target.name),
-            format!("{} gained {} experience", source.name, 10),
+            format!(
+                "{} was defeated!",
+                target.name
+            ),
+            format!(
+                "{} gained {} experience",
+                source.name, 10
+            ),
         ]);
         Self {
             target_id: target.id,
@@ -35,9 +43,16 @@ impl DropLootState {
 
     fn check_battle_end(&mut self, world: &mut World) -> Option<Transition> {
         if world.enemies.len() <= 0 {
-            return Some(Transition::Reset(Box::new(MissionCompleteState::new())));
+            return Some(Transition::Reset(Box::new(
+                MissionCompleteState::new(),
+            )));
         }
-        return Some(Transition::PopN(3, Some(Payload::new(CursorPayload(self.target_pos)))))
+        return Some(Transition::PopN(
+            3,
+            Some(Payload::new(AttackPayload(
+                Some(self.target_pos),
+            ))),
+        ));
     }
 }
 
@@ -69,6 +84,7 @@ impl Phase for DropLootState {
     }
 
     fn render(&mut self, _world: &World, frame: &mut Frame, panels: &mut Panels) {
-        self.text.render(frame, panels.hud_area());
+        self.text
+            .render(frame, panels.hud_area());
     }
 }

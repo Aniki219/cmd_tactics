@@ -2,7 +2,7 @@ use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::Frame;
 
 use crate::{
-    log, model::{
+    model::{
         common::{Coordinate, Layer::{self}}, transient::{
             entity::EntityId, world::World,
         },
@@ -46,7 +46,7 @@ impl PlayerSelectedState {
 
 impl Phase for PlayerSelectedState {
     fn on_enter(&mut self, world: &mut World) -> Transition {
-        let Some(origin) = world.get(self.cat_id).map(|e| e.pos) else {
+        let Some(_origin) = world.get(self.cat_id).map(|e| e.pos) else {
             return Transition::None;
         };
         let Some(cat) = world.players.get(&self.cat_id) else {

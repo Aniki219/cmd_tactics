@@ -1,10 +1,10 @@
 use std::any::Any;
 
 use crossterm::event::KeyEvent;
-use ratatui::{Frame, style::Color::White};
+use ratatui::Frame;
 
 use crate::{
-    log, model::{common::{Coordinate, Layer::BackgroundUi, MOVE_TILE}, transient::world::World}, ui::{game_ui::{Panels, UiTheme}, hud::Hud, renderable::Renderable}, 
+    log, model::{common::Coordinate, transient::world::World}, ui::{game_ui::{Panels, UiTheme}, hud::Hud, renderable::Renderable}, 
 };
 
 pub mod action_menu;
@@ -64,17 +64,33 @@ pub enum Transition {
     Reset(Box<dyn Phase>),
 }
 
-pub struct Payload(Box<dyn Any>);
+pub struct Payload {
+    data: Box<dyn Any>,
+    type_name: &'static str,
+}
 
 impl Payload {
-    pub fn new<T: Any>(value: T) -> Self { Payload(Box::new(value)) }
+    pub fn new<T: Any>(value: T) -> Self { 
+        Self {
+            data: Box::new(value),
+            type_name: std::any::type_name::<T>(),
+        }
+    }
 
     /// Ok(value) if it's a T, otherwise gives the payload back so you can try another type.
     pub fn take<T: Any>(self) -> Result<T, Self> {
-        match self.0.downcast::<T>() {
+        let type_name = self.type_name;
+        match self.data.downcast::<T>() {
             Ok(b) => Ok(*b),
-            Err(b) => Err(Payload(b))
+            Err(b) => Err(Payload {
+                data: b,
+                type_name,
+            }),
         }
+    }
+
+    pub fn name(&self) -> &'static str {
+        self.type_name
     }
 }
 

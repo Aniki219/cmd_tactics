@@ -1,18 +1,12 @@
 use std::{collections::HashMap, iter::once};
 
-use crossterm::event::KeyCode;
-use ratatui::{
-    Frame,
-    layout::{Constraint, Layout},
-    style::{Color, Style},
-    widgets::Paragraph,
-};
+use ratatui::style::Color;
 use strum::Display;
 use tracing::warn;
 
 use crate::{
     log, model::{
-        common::{Coordinate, Layer::BackgroundUi},
+        common::Layer::BackgroundUi,
         transient::{
             cat::ability::{
                 AbilityHotKey::{self},
@@ -22,11 +16,10 @@ use crate::{
             world::World,
         },
     }, phases::{
-        Phase, Transition, UiTheme, action_menu::ActionMenuItems::*, menu::{MenuPayload, MenuState}, player_attack::{AttackPayload, PlayerAttackState}, player_turn::PlayerTurnState,
+        Phase, Transition, UiTheme, action_menu::ActionMenuItems::*, menu::{CancelPayload, MenuPayload, MenuState}, player_attack::{AttackPayload, PlayerAttackState}, player_turn::PlayerTurnState,
     }, ui::{
-        game_ui::Panels,
         renderable::Renderable,
-        select_list::{SelectList, SelectListItem},
+        select_list::SelectListItem,
     },
 };
 
@@ -165,9 +158,8 @@ impl Phase for ActionMenuState {
     }
 
     fn on_resume(&mut self, world: &mut World, payload: Option<super::Payload>) -> Transition {
-        // A None payload on resume means 'cancel'
         let Some(p) = payload else {
-            return Transition::Pop(None);
+            return self.open_menu(world);
         };
 
         // Handle menu action payload
@@ -184,10 +176,17 @@ impl Phase for ActionMenuState {
             Err(p) => p
         };
 
-        drop(p);
+        let p = match p.take::<CancelPayload>() {
+            Ok(_) => {
+                return Transition::Pop(None);
+            },
+            Err(p) => p
+        };
+        
         warn!(
-            "Phase {}: Received payload with no hook",
-            self.name()
+            "Phase {}: Received payload with no hook: {}",
+            self.name(),
+            p.name()
         );
 
         Transition::None
