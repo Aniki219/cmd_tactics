@@ -1,3 +1,4 @@
+use crossterm::event::KeyCode;
 use ratatui::style::Color::White;
 
 use crate::{model::{common::{Coordinate, Layer::ForegroundUi}, transient::{entity::EntityId, world::World}}, ui::renderable::Renderable};
@@ -34,6 +35,16 @@ impl Cursor {
             color: White,
             layer: ForegroundUi,
             blink: self.blink,
+        }
+    }
+
+    pub fn handle_input(&mut self, key_code: KeyCode) {
+        match key_code {
+            KeyCode::Left => self.move_by(-1, 0),
+            KeyCode::Right => self.move_by(1, 0),
+            KeyCode::Up => self.move_by(0, -1),
+            KeyCode::Down => self.move_by(0, 1),
+            _ => {}
         }
     }
 }

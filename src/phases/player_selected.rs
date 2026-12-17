@@ -8,38 +8,19 @@ use crate::{
         },
     }, phases::{
         CursorPayload, Payload, Phase, Transition, action_menu::ActionMenuState
-    }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, cursor::Cursor, game_ui::Panels, hud::Hud, renderable::Renderable, select_grid::SelectGrid},
+    }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, cursor::Cursor, game_ui::Panels, hud::Hud, renderable::Renderable, select_grid::{ConfirmPayload, SelectGrid}},
 };
 
 pub struct PlayerSelectedState {
     cat_id: EntityId,
-    cursor: Cursor,
     select_grid: SelectGrid,
 }
 
 impl PlayerSelectedState {
     pub fn new(cursor_pos: Coordinate, cat_id: EntityId) -> Self {
         Self {
-            cursor: Cursor::new(cursor_pos),
             select_grid: SelectGrid::new(cursor_pos, 0),
             cat_id
-        }
-    }
-
-    fn confirm(&mut self, world: &mut World) -> Transition {
-        {
-            if world
-                .at(self.cursor.pos)
-                .any(|e| e.id != self.cat_id && matches!(e.layer, Layer::Entity))
-            {
-                return Transition::None;
-            };
-            if self.select_grid.render().iter().any(|t| t.pos == self.cursor.pos) {
-                world.move_to(self.cat_id, self.cursor.pos);
-                return Transition::Push(Box::new(ActionMenuState::new(self.cat_id)));
-            };
-
-            Transition::Pop(Some(Payload::new(CursorPayload(self.cursor.pos)))) // Invalid tile returns to cat turn
         }
     }
 }
@@ -67,25 +48,33 @@ impl Phase for PlayerSelectedState {
         let Some(p) = payload else { return Transition::None };
 
         if let Ok(cursor_payload) = p.take::<CursorPayload>() {
-            self.cursor.pos = cursor_payload.0;
+            self.select_grid.set_cursor(cursor_payload.0);
         }
         Transition::None
     }
 
     fn handle_input(&mut self, key: KeyEvent, world: &mut World) -> Transition {
-        match key.code {
-            // Pressing A on a MoveTile should move you there
-            // on an Entity should do nothing
-            // on an empty tile should cancel the move command and return to catTurn
-            KeyCode::Char('a') => return self.confirm(world),
-            KeyCode::Char('s') => return  Transition::Pop(None),
+        if let Some(confirm) = self.select_grid.handle_input(key.code, world) {
+            match confirm {
+                ConfirmPayload::Entity(id, _) => {
+                    if id == self.cat_id {
+                        return Transition::Push(Box::new(ActionMenuState::new(self.cat_id)));
+                    }
+                },
+                ConfirmPayload::Tile(pos) => {
+                    if self.select_grid.tiles().iter().any(|t| *t == pos) {
+                        world.move_to(self.cat_id, pos);
+                        return Transition::Push(Box::new(ActionMenuState::new(self.cat_id)));
+                    } else {
+                        return Transition::Pop(Some(Payload::new(CursorPayload(pos)))); // Invalid tile returns to cat turn
+                    }
+                },
+                ConfirmPayload::Cancel => {
+                    return Transition::Pop(None)
+                }
+            }
+        }
 
-            KeyCode::Left => self.cursor.move_by(-1, 0),
-            KeyCode::Right => self.cursor.move_by(1, 0),
-            KeyCode::Up => self.cursor.move_by(0, -1),
-            KeyCode::Down => self.cursor.move_by(0, 1),
-            _ => {},
-        };
         Transition::None
     }
 
@@ -106,7 +95,6 @@ impl Phase for PlayerSelectedState {
         self.select_grid.render()
             .iter()
             .map(|t| t.clone())
-            .chain(vec![self.cursor.render()])
             .collect()
     }
 }

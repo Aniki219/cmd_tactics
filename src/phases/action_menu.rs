@@ -137,7 +137,12 @@ impl ActionMenuState {
                         first_target_pos,
                     ),
                 ));
-            }
+            },
+            // Action => {
+            //     return Transition::Push(Box::new(
+            //         Blink::new(5)
+            //     ))
+            // }
             End => {
                 cat.acted = true;
                 return Transition::Reset(Box::new(

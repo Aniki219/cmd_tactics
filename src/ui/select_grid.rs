@@ -1,23 +1,28 @@
+use crossterm::event::KeyCode;
 use ratatui::style::Color::White;
 
 use crate::{
-    model::common::{Coordinate, Layer::BackgroundUi, MOVE_TILE},
-    ui::renderable::Renderable,
+    model::{common::{Coordinate, Layer::BackgroundUi, MOVE_TILE}, transient::{entity::EntityId, world::World}}, ui::{cursor::Cursor, renderable::Renderable, select_grid::ConfirmPayload::Cancel},
 };
 
 pub struct SelectGrid {
     pub origin: Coordinate,
     pub size: i32,
+    cursor: Cursor,
 }
 
 impl SelectGrid {
     pub fn new(origin: Coordinate, size: i32) -> Self {
-        Self { origin, size }
+        Self { origin, size, cursor: Cursor::new(origin) }
+    }
+
+    pub fn set_cursor(&mut self, pos: Coordinate) {
+        self.cursor.pos = pos;
     }
 
     pub fn tiles(&self) -> Vec<Coordinate> {
         let mut tiles = Vec::<Coordinate>::new();
-        let Self { origin, size } = *self;
+        let Self { origin, size, .. } = *self;
 
         for i in -size..=size {
             for j in -size..=size {
@@ -41,6 +46,35 @@ impl SelectGrid {
                     false,
                 )
             })
+            .chain(vec![self.cursor.render()])
             .collect()
     }
+
+    pub fn confirm(&mut self, world: &mut World) -> ConfirmPayload {
+        if let Some(e) = world.at(self.cursor.pos).last() {
+            return ConfirmPayload::Entity(e.id, self.cursor.pos);
+        } else {
+            return ConfirmPayload::Tile(self.cursor.pos);
+        }
+    }
+
+    pub fn handle_input(&mut self, key_code: KeyCode, world: &mut World) -> Option<ConfirmPayload> {
+        self.cursor.handle_input(key_code);
+
+        match key_code {
+            KeyCode::Char('a') => {
+                Some(self.confirm(world))
+            },
+            KeyCode::Char('s') => {
+                Some(Cancel)
+            }
+            _ => None
+        }
+    }
+}
+
+pub enum ConfirmPayload {
+    Tile(Coordinate),
+    Entity(EntityId, Coordinate),
+    Cancel,
 }
