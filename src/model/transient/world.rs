@@ -156,6 +156,13 @@ impl World {
         self.grid.entry(to).or_default().push(*entity);
     }
 
+    pub fn revert_position(&mut self, id: EntityId) {
+        let Some(entity) = self.entities.get(&id) else {
+            return;
+        };
+        self.move_to(id, entity.prev_pos);
+    }
+
     pub fn get(&self, id: EntityId) -> Option<&Entity> {
         self.entities.get(&id)
     }

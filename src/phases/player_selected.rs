@@ -8,7 +8,7 @@ use crate::{
         },
     }, phases::{
         CursorPayload, Payload, Phase, Transition, action_menu::ActionMenuState
-    }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, cursor::Cursor, game_ui::Panels, hud::Hud, renderable::Renderable, select_grid::{ConfirmPayload, SelectGrid}},
+    }, ui::{cat_details::{CatDetails, CatDetailsWidgetState}, cursor::Cursor, game_ui::Panels, hud::Hud, renderable::Renderable, select_grid::{SelectGridPayload, SelectGrid}},
 };
 
 pub struct PlayerSelectedState {
@@ -56,12 +56,12 @@ impl Phase for PlayerSelectedState {
     fn handle_input(&mut self, key: KeyEvent, world: &mut World) -> Transition {
         if let Some(confirm) = self.select_grid.handle_input(key.code, world) {
             match confirm {
-                ConfirmPayload::Entity(id, _) => {
+                SelectGridPayload::Entity(id, _) => {
                     if id == self.cat_id {
                         return Transition::Push(Box::new(ActionMenuState::new(self.cat_id)));
                     }
                 },
-                ConfirmPayload::Tile(pos) => {
+                SelectGridPayload::Tile(pos) => {
                     if self.select_grid.tiles().iter().any(|t| *t == pos) {
                         world.move_to(self.cat_id, pos);
                         return Transition::Push(Box::new(ActionMenuState::new(self.cat_id)));
@@ -69,7 +69,7 @@ impl Phase for PlayerSelectedState {
                         return Transition::Pop(Some(Payload::new(CursorPayload(pos)))); // Invalid tile returns to cat turn
                     }
                 },
-                ConfirmPayload::Cancel => {
+                SelectGridPayload::Cancel => {
                     return Transition::Pop(None)
                 }
             }
@@ -93,8 +93,5 @@ impl Phase for PlayerSelectedState {
 
     fn renderables(&self, _world: &World) -> Vec<Renderable> {
         self.select_grid.render()
-            .iter()
-            .map(|t| t.clone())
-            .collect()
     }
 }

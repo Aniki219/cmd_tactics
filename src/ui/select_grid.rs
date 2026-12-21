@@ -2,7 +2,7 @@ use crossterm::event::KeyCode;
 use ratatui::style::Color::White;
 
 use crate::{
-    model::{common::{Coordinate, Layer::BackgroundUi, MOVE_TILE}, transient::{entity::EntityId, world::World}}, ui::{cursor::Cursor, renderable::Renderable, select_grid::ConfirmPayload::Cancel},
+    model::{common::{Coordinate, Layer::BackgroundUi, MOVE_TILE}, transient::{entity::EntityId, world::World}}, ui::{cursor::Cursor, renderable::Renderable, select_grid::SelectGridPayload::Cancel},
 };
 
 pub struct SelectGrid {
@@ -50,15 +50,15 @@ impl SelectGrid {
             .collect()
     }
 
-    pub fn confirm(&mut self, world: &mut World) -> ConfirmPayload {
+    pub fn confirm(&mut self, world: &mut World) -> SelectGridPayload {
         if let Some(e) = world.at(self.cursor.pos).last() {
-            return ConfirmPayload::Entity(e.id, self.cursor.pos);
+            return SelectGridPayload::Entity(e.id, self.cursor.pos);
         } else {
-            return ConfirmPayload::Tile(self.cursor.pos);
+            return SelectGridPayload::Tile(self.cursor.pos);
         }
     }
 
-    pub fn handle_input(&mut self, key_code: KeyCode, world: &mut World) -> Option<ConfirmPayload> {
+    pub fn handle_input(&mut self, key_code: KeyCode, world: &mut World) -> Option<SelectGridPayload> {
         self.cursor.handle_input(key_code);
 
         match key_code {
@@ -73,7 +73,7 @@ impl SelectGrid {
     }
 }
 
-pub enum ConfirmPayload {
+pub enum SelectGridPayload {
     Tile(Coordinate),
     Entity(EntityId, Coordinate),
     Cancel,

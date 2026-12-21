@@ -19,7 +19,6 @@ pub mod player_turn;
 pub mod drop_loot;
 pub mod mission_complete;
 pub mod ability_actions;
-pub mod menu;
 
 pub trait Phase {
     fn name(&self) -> &str {

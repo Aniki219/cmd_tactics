@@ -14,6 +14,12 @@ use crate::{
     },
 };
 
+#[derive(Clone)]
+pub enum ConfirmationActions {
+    Accept,
+    Cancel,
+}
+
 pub struct MenuPayload<T> {
     pub action: T,
 }
@@ -52,7 +58,7 @@ impl<T: Clone + 'static> Phase for MenuState<T> {
         &mut self,
         key: crossterm::event::KeyEvent,
         _world: &mut crate::model::transient::world::World,
-    ) -> super::Transition {
+    ) -> Transition {
         if key.code == KeyCode::Char('s') {
             return Transition::Pop(Some(Payload::new(CancelPayload)));
         }

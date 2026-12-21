@@ -5,7 +5,8 @@ use strum::Display;
 use tracing::warn;
 
 use crate::{
-    log, model::{
+    log,
+    model::{
         common::Layer::BackgroundUi,
         transient::{
             cat::ability::{
@@ -15,12 +16,20 @@ use crate::{
             entity::{EntityId, EntityKind},
             world::World,
         },
-    }, phases::{
-        Phase, Transition, UiTheme, action_menu::ActionMenuItems::*, menu::{CancelPayload, MenuPayload, MenuState}, player_attack::{AttackPayload, PlayerAttackState}, player_turn::PlayerTurnState,
-    }, ui::{
+    },
+    phases::{
+        Phase, Transition, UiTheme,
+        ability_actions::blink::Blink,
+        action_menu::ActionMenuItems::*,
+        player_attack::{AttackPayload, PlayerAttackState},
+        player_turn::PlayerTurnState,
+    },
+    ui::{
+        menu::{CancelPayload, MenuPayload, MenuState},
         renderable::Renderable,
         select_list::SelectListItem,
     },
+    util::payload_router::PayloadRouter,
 };
 
 #[derive(Display, Clone, PartialEq, Eq)]
@@ -107,7 +116,10 @@ impl ActionMenuState {
     }
 
     pub fn handle_action(&self, action: ActionMenuItems, world: &mut World) -> Transition {
-        let Some(entity_pos) = world.get(self.cat_id).map(|entity| entity.pos) else {
+        let Some(entity_pos) = world
+            .get(self.cat_id)
+            .map(|e| e.pos)
+        else {
             return Transition::Pop(None);
         };
         let Some(cat) = world.cat_mut(self.cat_id) else {
@@ -137,12 +149,15 @@ impl ActionMenuState {
                         first_target_pos,
                     ),
                 ));
-            },
-            // Action => {
-            //     return Transition::Push(Box::new(
-            //         Blink::new(5)
-            //     ))
-            // }
+            }
+            Ability(_) => {
+                log!("Ability");
+                return Transition::Push(Box::new(Blink::new(
+                    self.cat_id,
+                    entity_pos,
+                    5,
+                )));
+            }
             End => {
                 cat.acted = true;
                 return Transition::Reset(Box::new(
@@ -163,37 +178,23 @@ impl Phase for ActionMenuState {
     }
 
     fn on_resume(&mut self, world: &mut World, payload: Option<super::Payload>) -> Transition {
-        let Some(p) = payload else {
-            return self.open_menu(world);
-        };
-
-        // Handle menu action payload
-        let p = match p.take::<MenuPayload<ActionMenuItems>>() {
-            Ok(menu) => return self.handle_action(menu.action, world),
-            Err(p) => p,
-        };
-
-        let p = match p.take::<AttackPayload>() {
-            Ok(attack) => {
-                self.attacked = attack.0.is_some();
-                return self.open_menu(world);
-            },
-            Err(p) => p
-        };
-
-        let p = match p.take::<CancelPayload>() {
-            Ok(_) => {
-                return Transition::Pop(None);
-            },
-            Err(p) => p
-        };
+        let payload_name = payload.as_ref().map_or("Unamed Payload", |p| p.name());
         
-        warn!(
-            "Phase {}: Received payload with no hook: {}",
-            self.name(),
-            p.name()
-        );
-
-        Transition::None
+        PayloadRouter::new(payload)
+            .on_empty(|| self.open_menu(world))
+            .on(|m: MenuPayload<ActionMenuItems>| self.handle_action(m.action, world))
+            .on(|a: AttackPayload| {
+                self.attacked = a.0.is_some();
+                self.open_menu(world)
+            })
+            .on(|_: CancelPayload| Transition::Pop(None))
+            .otherwise(|| {
+                warn!(
+                    "Phase {}: Received payload {} with no hook",
+                    self.name(), payload_name
+                );
+                Transition::None
+            })
+        //.warn_on_miss(self.name())
     }
 }
