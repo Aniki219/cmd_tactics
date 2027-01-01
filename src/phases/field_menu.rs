@@ -31,7 +31,12 @@ impl FieldMenuState {
             menu: SelectList::new(
                 vec![Cats, Yield, EndTurn]
                     .iter()
-                    .map(|action| SelectListItem::new(action.to_string(), action.clone()))
+                    .map(|action| {
+                        SelectListItem::new(
+                            action.to_string(),
+                            action.clone(),
+                        )
+                    })
                     .collect(),
             ),
         }
@@ -40,11 +45,15 @@ impl FieldMenuState {
 
 impl Phase for FieldMenuState {
     fn handle_input(&mut self, key: crossterm::event::KeyEvent, _world: &mut World) -> Transition {
-        if let Some(action) = self.menu.handle_input(key)
-        {
+        if let Some(action) = self.menu.handle_input(key) {
             match action {
                 EndTurn => {
-                    return Transition::Reset(Box::new(EndTurnState::new(Turn::Player)));
+                    return Transition::Reset(
+                        Box::new(EndTurnState::new(
+                            Turn::Player,
+                        )),
+                        None,
+                    );
                 }
                 _ => {}
             }
@@ -53,7 +62,10 @@ impl Phase for FieldMenuState {
     }
 
     fn render(&mut self, _world: &World, frame: &mut Frame, panels: &mut Panels) {
-        frame.render_widget(&mut self.menu, panels.menu_area());
+        frame.render_widget(
+            &mut self.menu,
+            panels.menu_area(),
+        );
     }
 
     fn theme(&self) -> UiTheme {

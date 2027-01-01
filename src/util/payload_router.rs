@@ -44,14 +44,20 @@ impl PayloadRouter {
     }
 
     pub fn warn_on_miss(self, phase_name: &str) -> Transition {
+        // Extract the name first so `self` isn't partially moved before `otherwise`
         let payload_name = self
             .payload
+            .as_ref()
             .map(|p| p.name())
             .unwrap_or("Unnamed Payload");
-        warn!(
-            "Phase {}: Received payload {} with no hook",
-            phase_name, payload_name
-        );
-        Transition::None
+
+        self.result.unwrap_or_else(|| {
+            warn!(
+                "Phase {}: Received payload {} with no hook",
+                phase_name, payload_name
+            );
+            Transition::None
+        })
     }
+
 }

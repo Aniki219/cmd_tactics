@@ -15,17 +15,24 @@
  */
 
 use crossterm::event::{KeyCode, KeyEvent};
-use ratatui::{
-    style::{Color},
-};
+use ratatui::style::Color;
 
 use crate::{
-    model::{common::Layer::ForegroundUi, transient::{
+    model::{
+        common::Layer::ForegroundUi,
+        transient::{
             entity::{EntityId, EntityKind},
             world::World,
-        }}, phases::{
+        },
+    },
+    phases::{
         Payload, Phase, Transition, UiTheme, drop_loot::DropLootState, player_attack::AttackPayload,
-    }, ui::{renderable::Renderable, text_cycler::{CyclerEvent::Finished, TextCycler}}, util::timer::Timer,
+    },
+    ui::{
+        renderable::Renderable,
+        text_cycler::{CyclerEvent::Finished, TextCycler},
+    },
+    util::timer::Timer,
 };
 
 pub struct DealDamageState {
@@ -58,10 +65,16 @@ impl Phase for DealDamageState {
                     return Transition::None;
                 }
                 if matches!(self.text.advance(), Finished) {
-                    let Some(source_kind) = world.get(self.source_id).map(|e| e.kind) else {
+                    let Some(source_kind) = world
+                        .get(self.source_id)
+                        .map(|e| e.kind)
+                    else {
                         return Transition::None;
                     };
-                    let Some(target_entity) = world.entities.get(&self.target_id) else {
+                    let Some(target_entity) = world
+                        .entities
+                        .get(&self.target_id)
+                    else {
                         return Transition::None;
                     };
                     match source_kind {
@@ -71,12 +84,20 @@ impl Phase for DealDamageState {
                                 world.get_cat(self.target_id),
                             ) && target.health() <= 0
                             {
-                                return Transition::Push(Box::new(DropLootState::new(
-                                    source, target,
-                                )));
+                                return Transition::Push(
+                                    Box::new(DropLootState::new(
+                                        source, target,
+                                    )),
+                                    None,
+                                );
                             }
 
-                            return Transition::PopN(2, Some(Payload::new(AttackPayload(Some(target_entity.pos)))));
+                            return Transition::PopN(
+                                2,
+                                Some(Payload::new(AttackPayload(
+                                    Some(target_entity.pos),
+                                ))),
+                            );
                         }
                         EntityKind::Enemy(_) => {
                             return Transition::Pop(None);
@@ -101,12 +122,14 @@ impl Phase for DealDamageState {
         Transition::None
     }
 
-    fn on_enter(&mut self, world: &mut World) -> Transition {
+    fn on_enter(&mut self, world: &mut World, _payload: Option<Payload>) -> Transition {
         // Read phase: shared borrows only, ending once we've computed values
         let (Some(source), Some(target), Some(target_entity)) = (
             world.get_cat(self.source_id),
             world.get_cat(self.target_id),
-            world.entities.get(&self.target_id),
+            world
+                .entities
+                .get(&self.target_id),
         ) else {
             return Transition::None;
         };
@@ -129,8 +152,14 @@ impl Phase for DealDamageState {
         };
 
         self.text = TextCycler::new(vec![
-            format!("{} attacks {}", source.name, target.name),
-            format!("{} takes {} damage", target.name, self.damage),
+            format!(
+                "{} attacks {}",
+                source.name, target.name
+            ),
+            format!(
+                "{} takes {} damage",
+                target.name, self.damage
+            ),
         ]);
 
         // Write phase: the shared borrows above are no longer used, so they end here
@@ -143,7 +172,11 @@ impl Phase for DealDamageState {
 
     fn renderables(&self, _world: &World) -> Vec<Renderable> {
         if self.timer.is_done() {
-            return self.damage_number.clone().into_iter().collect();
+            return self
+                .damage_number
+                .clone()
+                .into_iter()
+                .collect();
         }
         vec![]
     }
@@ -158,6 +191,7 @@ impl Phase for DealDamageState {
         frame: &mut ratatui::prelude::Frame,
         panels: &mut crate::ui::game_ui::Panels,
     ) {
-        self.text.render(frame, panels.hud_area());
+        self.text
+            .render(frame, panels.hud_area());
     }
 }

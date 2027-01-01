@@ -14,7 +14,7 @@ use crate::model::transient::cat::ability::AbilityHotKey;
 
 pub struct SelectList<T> {
     pub items: Vec<SelectListItem<T>>,
-    state: ListState,
+    pub state: ListState,
 }
 
 #[derive(Clone, Copy)]

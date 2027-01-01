@@ -14,19 +14,21 @@ use crate::{
 pub struct PlayerSelectedState {
     cat_id: EntityId,
     select_grid: SelectGrid,
+    prev_pos: Coordinate,
 }
 
 impl PlayerSelectedState {
     pub fn new(cursor_pos: Coordinate, cat_id: EntityId) -> Self {
         Self {
             select_grid: SelectGrid::new(cursor_pos, 0),
-            cat_id
+            cat_id,
+            prev_pos: cursor_pos,
         }
     }
 }
 
 impl Phase for PlayerSelectedState {
-    fn on_enter(&mut self, world: &mut World) -> Transition {
+    fn on_enter(&mut self, world: &mut World, payload: Option<Payload>) -> Transition {
         let Some(_origin) = world.get(self.cat_id).map(|e| e.pos) else {
             return Transition::None;
         };
@@ -40,10 +42,7 @@ impl Phase for PlayerSelectedState {
     }
 
     fn on_resume(&mut self, world: &mut World, payload: Option<Payload>) -> Transition {
-        let Some(to) = world.get(self.cat_id).map(|p| p.prev_pos) else {
-            return Transition::None;
-        };
-        world.move_to(self.cat_id, to);
+        world.move_to(self.cat_id, self.prev_pos);
 
         let Some(p) = payload else { return Transition::None };
 
@@ -58,13 +57,13 @@ impl Phase for PlayerSelectedState {
             match confirm {
                 SelectGridPayload::Entity(id, _) => {
                     if id == self.cat_id {
-                        return Transition::Push(Box::new(ActionMenuState::new(self.cat_id)));
+                        return Transition::Push(Box::new(ActionMenuState::new(self.cat_id, self.prev_pos)), None);
                     }
                 },
                 SelectGridPayload::Tile(pos) => {
                     if self.select_grid.tiles().iter().any(|t| *t == pos) {
                         world.move_to(self.cat_id, pos);
-                        return Transition::Push(Box::new(ActionMenuState::new(self.cat_id)));
+                        return Transition::Push(Box::new(ActionMenuState::new(self.cat_id, self.prev_pos)), None);
                     } else {
                         return Transition::Pop(Some(Payload::new(CursorPayload(pos)))); // Invalid tile returns to cat turn
                     }

@@ -8,10 +8,13 @@ use crate::{
     model::{
         common::{Coordinate, Layer::ForegroundUi},
         transient::{
+            cat::ability::AbilityHotKey,
             entity::{EntityId, EntityKind},
             world::World,
         },
-    }, phases::{Payload, Phase, Transition, deal_damage::DealDamageState}, ui::{
+    },
+    phases::{Payload, Phase, Transition, deal_damage::DealDamageState},
+    ui::{
         cat_details::{CatDetails, CatDetailsWidgetState},
         hud::Hud,
         renderable::Renderable,
@@ -52,6 +55,11 @@ impl PlayerAttackState {
 }
 
 pub struct AttackPayload(pub Option<Coordinate>);
+pub struct AbilityPayload {
+    pub cursor_pos: Option<Coordinate>,
+    pub hotkey: AbilityHotKey,
+    pub cost: u32,
+}
 
 impl Phase for PlayerAttackState {
     fn handle_input(&mut self, key: KeyEvent, world: &mut World) -> Transition {
@@ -63,17 +71,25 @@ impl Phase for PlayerAttackState {
                     .map(|e| e.id);
 
                 if let Some(target_id) = target_id {
-                    if let Some(cat) = world.players.get_mut(&self.cat_id) {
+                    if let Some(cat) = world
+                        .players
+                        .get_mut(&self.cat_id)
+                    {
                         cat.acted = true;
                     };
-                    return Transition::Push(Box::new(DealDamageState::new(
-                        self.cat_id,
-                        target_id,
-                    )));
+                    return Transition::Push(
+                        Box::new(DealDamageState::new(
+                            self.cat_id,
+                            target_id,
+                        )),
+                        None,
+                    );
                 }
                 Transition::None
             }
-            KeyCode::Char('s') => Transition::Pop(Some(Payload::new(AttackPayload(None)))),
+            KeyCode::Char('s') => Transition::Pop(Some(Payload::new(
+                AttackPayload(None),
+            ))),
             KeyCode::Left => self.select_target(-1, 0, world),
             KeyCode::Right => self.select_target(1, 0, world),
             KeyCode::Up => self.select_target(0, -1, world),
@@ -92,14 +108,18 @@ impl Phase for PlayerAttackState {
         frame: &mut ratatui::prelude::Frame,
         panels: &mut crate::ui::game_ui::Panels,
     ) {
-        frame.render_widget(Hud::new(world), panels.hud_area());
+        frame.render_widget(
+            Hud::new(world),
+            panels.hud_area(),
+        );
 
         let [attacker_stats, target_stats] =
             Layout::vertical([Constraint::Fill(1), Constraint::Fill(1)]).areas(panels.menu_area());
 
-        if let (Some(source_cat), Some(source_entity)) =
-            (world.get_cat(self.cat_id), world.get(self.cat_id))
-        {
+        if let (Some(source_cat), Some(source_entity)) = (
+            world.get_cat(self.cat_id),
+            world.get(self.cat_id),
+        ) {
             let (glyph, color) = source_entity.glyph_and_color();
             frame.render_stateful_widget(
                 CatDetails::new(source_cat),
@@ -108,11 +128,14 @@ impl Phase for PlayerAttackState {
             );
         }
 
-        if let Some((target_cat, target_entity)) = world.at(self.cursor.pos).find_map(|e| {
-            let cat = world.get_cat(e.id);
-            let entity = world.get(e.id);
-            cat.zip(entity)
-        }) {
+        if let Some((target_cat, target_entity)) = world
+            .at(self.cursor.pos)
+            .find_map(|e| {
+                let cat = world.get_cat(e.id);
+                let entity = world.get(e.id);
+                cat.zip(entity)
+            })
+        {
             let (glyph, color) = target_entity.glyph_and_color();
             frame.render_stateful_widget(
                 CatDetails::new(target_cat),

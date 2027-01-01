@@ -7,3 +7,4 @@ pub mod renderable;
 pub mod cursor;
 pub mod select_grid;
 pub mod menu;
+pub mod confirmation_menu;

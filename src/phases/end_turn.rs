@@ -3,7 +3,9 @@ use ratatui::{Frame, style::Color};
 
 use crate::{
     model::{common::Coordinate, transient::world::World},
-    phases::{Phase, Transition, enemy_turn::EnemyTurnState, player_turn::PlayerTurnState},
+    phases::{
+        Payload, Phase, Transition, enemy_turn::EnemyTurnState, player_turn::PlayerTurnState,
+    },
     ui::{
         game_ui::{Panels, PopupState},
         hud::Hud,
@@ -52,21 +54,34 @@ impl Phase for EndTurnState {
         if self.post_delay.tick() {
             match self.turn {
                 Turn::Player => {
-                    return Transition::Reset(Box::new(EnemyTurnState::new(world)));
+                    return Transition::Reset(
+                        Box::new(EnemyTurnState::new(world)),
+                        None,
+                    );
                 }
                 Turn::Enemy => {
                     let cursor_pos = world
                         .get_first_player()
                         .map(|p| p.pos)
                         .unwrap_or_else(|| Coordinate::center());
-                    return Transition::Reset(Box::new(PlayerTurnState::new(cursor_pos)));
+                    return Transition::Reset(
+                        Box::new(PlayerTurnState::new(
+                            cursor_pos,
+                        )),
+                        None,
+                    );
                 }
                 _ => {
                     let cursor_pos = world
                         .get_first_player()
                         .map(|p| p.pos)
                         .unwrap_or_else(|| Coordinate::center());
-                    return Transition::Reset(Box::new(PlayerTurnState::new(cursor_pos)));
+                    return Transition::Reset(
+                        Box::new(PlayerTurnState::new(
+                            cursor_pos,
+                        )),
+                        None,
+                    );
                 }
             };
         }
@@ -75,7 +90,10 @@ impl Phase for EndTurnState {
     }
 
     fn render(&mut self, world: &World, frame: &mut Frame, panels: &mut Panels) {
-        frame.render_widget(Hud::new(world), panels.hud_area());
+        frame.render_widget(
+            Hud::new(world),
+            panels.hud_area(),
+        );
 
         if !self.pre_delay.is_done() || self.delay.is_done() {
             return;
@@ -98,7 +116,7 @@ impl Phase for EndTurnState {
         panels.popup(frame, popup);
     }
 
-    fn on_enter(&mut self, world: &mut World) -> Transition {
+    fn on_enter(&mut self, world: &mut World, _payload: Option<Payload>) -> Transition {
         world
             .players
             .iter_mut()

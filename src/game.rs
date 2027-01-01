@@ -68,17 +68,18 @@ impl Game {
                     .reset(Box::new(PlayerTurnState::new(start)), &mut self.world);
             }
             "action" => {
-                let Some(id) = self
+                let Some((id, pos)) = self
                     .world
                     .players
                     .iter()
                     .min_by_key(|k| k.0)
-                    .map(|(id, _)| *id)
+                    .and_then(|(id, _)| self.world.get(*id))
+                    .map(|e| (e.id, e.pos))
                 else {
                     log!("No players");
                     return;
                 };
-                self.phases.reset(Box::new(ActionMenuState::new(id)), &mut self.world);
+                self.phases.reset(Box::new(ActionMenuState::new(id, pos)), &mut self.world);
             }
             "enemy" => {
                 self.phases

@@ -6,8 +6,7 @@ use ratatui::{
 };
 
 use crate::{
-    phases::{Payload, Phase, Transition},
-    ui::{
+    log, phases::{Payload, Phase, Transition}, ui::{
         game_ui::UiTheme,
         renderable::Renderable,
         select_list::{SelectList, SelectListItem},

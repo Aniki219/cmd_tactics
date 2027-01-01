@@ -5,15 +5,13 @@ use crate::{
     model::{
         common::Coordinate,
         transient::{cat::Cat, entity::EntityId, world::World},
-    },
-    phases::{
+    }, phases::{
         Payload, Phase, Transition, UiTheme, mission_complete::MissionCompleteState,
         player_attack::AttackPayload,
-    },
-    ui::{
+    }, ui::{
         game_ui::Panels,
         text_cycler::{CyclerEvent::Finished, TextCycler},
-    },
+    }, util::payload_router,
 };
 
 pub struct DropLootState {
@@ -43,9 +41,10 @@ impl DropLootState {
 
     fn check_battle_end(&mut self, world: &mut World) -> Option<Transition> {
         if world.enemies.len() <= 0 {
-            return Some(Transition::Reset(Box::new(
-                MissionCompleteState::new(),
-            )));
+            return Some(Transition::Reset(
+                Box::new(MissionCompleteState::new()),
+                None,
+            ));
         }
         return Some(Transition::PopN(
             3,
@@ -57,7 +56,7 @@ impl DropLootState {
 }
 
 impl Phase for DropLootState {
-    fn on_enter(&mut self, world: &mut World) -> Transition {
+    fn on_enter(&mut self, world: &mut World, _payload: Option<Payload>) -> Transition {
         if let Some(target) = world.get(self.target_id) {
             self.target_pos = target.pos;
             world.despawn(self.target_id);

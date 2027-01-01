@@ -7,7 +7,7 @@ use tracing::warn;
 use crate::{
     log,
     model::{
-        common::Layer::BackgroundUi,
+        common::{Coordinate, Layer::BackgroundUi},
         transient::{
             cat::ability::{
                 AbilityHotKey::{self},
@@ -18,10 +18,10 @@ use crate::{
         },
     },
     phases::{
-        Phase, Transition, UiTheme,
+        Payload, Phase, PopFailure, Transition, UiTheme,
         ability_actions::blink::Blink,
         action_menu::ActionMenuItems::*,
-        player_attack::{AttackPayload, PlayerAttackState},
+        player_attack::{AbilityPayload, AttackPayload, PlayerAttackState},
         player_turn::PlayerTurnState,
     },
     ui::{
@@ -35,45 +35,61 @@ use crate::{
 #[derive(Display, Clone, PartialEq, Eq)]
 pub enum ActionMenuItems {
     Attack,
-    Ability(String),
+    Ability {
+        name: String,
+        cost: u32,
+        hotkey: AbilityHotKey,
+    },
     End,
 }
 
 pub struct ActionMenuState {
     cat_id: EntityId, // EntityId of the cat performing the action
+    prev_pos: Coordinate,
     attacked: bool,
+    action_points: u32,
 }
 
 impl ActionMenuState {
-    pub fn new(cat_id: EntityId) -> Self {
+    pub fn new(cat_id: EntityId, prev_pos: Coordinate) -> Self {
         Self {
             cat_id,
+            prev_pos,
             attacked: false,
+            action_points: 0,
         }
     }
 
     pub fn open_menu(&self, world: &World) -> Transition {
+        self.open_menu_to(world, None)
+    }
+
+    pub fn open_menu_to(&self, world: &World, item_name: Option<String>) -> Transition {
         let (Some(cat), Some(entity)) = world.cat_entity(self.cat_id) else {
+            warn!("Failed to open menu");
             return Transition::Pop(None);
         };
 
         let actions = Self::create_action_menu(&cat.abilities, self.attacked);
+        let mut menu = MenuState::<ActionMenuItems>::new(cat.name.clone(), actions)
+            .theme(UiTheme {
+                field_color: Color::White,
+                menu_color: Color::Yellow,
+                ..Default::default()
+            })
+            .with_renderables(vec![Renderable {
+                pos: self.prev_pos,
+                glyph: "X ".to_string(),
+                color: Color::Red,
+                layer: BackgroundUi,
+                blink: false,
+            }]);
 
-        Transition::Push(Box::new(
-            MenuState::<ActionMenuItems>::new(cat.name.clone(), actions)
-                .theme(UiTheme {
-                    field_color: Color::White,
-                    menu_color: Color::Yellow,
-                    ..Default::default()
-                })
-                .with_renderables(vec![Renderable {
-                    pos: entity.prev_pos,
-                    glyph: "X ".to_string(),
-                    color: Color::Red,
-                    layer: BackgroundUi,
-                    blink: false,
-                }]),
-        ))
+            if let Some(item_name) = item_name {
+                let i = menu.list.items.iter().position(|item| item.name == item_name);
+                menu.list.state.select(i);
+            }
+        Transition::Push(Box::new(menu), None)
     }
 
     fn create_action_menu(
@@ -88,7 +104,11 @@ impl ActionMenuState {
                     .map(|ability| {
                         SelectListItem::new(
                             ability.name.clone(),
-                            ActionMenuItems::Ability(ability.name.clone()),
+                            ActionMenuItems::Ability {
+                                name: ability.name.clone(),
+                                cost: ability.cost,
+                                hotkey: slot,
+                            },
                         )
                         .hotkey(slot)
                         .cooldown(ability.current_cd, ability.cd)
@@ -142,27 +162,35 @@ impl ActionMenuState {
                 else {
                     return Transition::None;
                 };
-                return Transition::Push(Box::new(
-                    PlayerAttackState::new(
+                return Transition::Push(
+                    Box::new(PlayerAttackState::new(
                         self.cat_id,
                         entity_pos,
                         first_target_pos,
-                    ),
-                ));
+                    )),
+                    None,
+                );
             }
-            Ability(_) => {
-                log!("Ability");
-                return Transition::Push(Box::new(Blink::new(
-                    self.cat_id,
-                    entity_pos,
-                    5,
-                )));
+            Ability { hotkey, cost, .. } => {
+                return Transition::Push(
+                    Box::new(Blink::new(
+                        self.cat_id,
+                        entity_pos,
+                        5,
+                        cost,
+                        hotkey,
+                    )),
+                    None,
+                );
             }
             End => {
                 cat.acted = true;
-                return Transition::Reset(Box::new(
-                    PlayerTurnState::new(entity_pos),
-                ));
+                return Transition::Reset(
+                    Box::new(PlayerTurnState::new(
+                        entity_pos,
+                    )),
+                    None,
+                );
             }
             _ => {
                 warn!("No ActionMenu Handler for: {action}");
@@ -173,27 +201,59 @@ impl ActionMenuState {
 }
 
 impl Phase for ActionMenuState {
-    fn on_enter(&mut self, world: &mut World) -> Transition {
+    fn on_enter(&mut self, world: &mut World, payload: Option<Payload>) -> Transition {
+        let Some(cat) = world.cat_mut(self.cat_id) else {
+            return Transition::None;
+        };
+
+        self.action_points = 5; //TODO: cat.action_points
         return self.open_menu(world);
     }
 
     fn on_resume(&mut self, world: &mut World, payload: Option<super::Payload>) -> Transition {
-        let payload_name = payload.as_ref().map_or("Unamed Payload", |p| p.name());
-        
+        let Some(pos) = world
+            .get(self.cat_id)
+            .map(|e| e.pos)
+        else {
+            return Transition::None;
+        };
+
+        let payload_name = payload
+            .as_ref()
+            .map_or("Unamed Payload", |p| p.name());
+
         PayloadRouter::new(payload)
             .on_empty(|| self.open_menu(world))
             .on(|m: MenuPayload<ActionMenuItems>| self.handle_action(m.action, world))
             .on(|a: AttackPayload| {
                 self.attacked = a.0.is_some();
-                self.open_menu(world)
+                self.prev_pos = pos;
+                self.open_menu(&world)
+            })
+            .on(|a: AbilityPayload| {
+                if let Some(cat) = world.cat_mut(self.cat_id) {
+                    cat.abilities
+                        .get_mut(&a.hotkey)
+                        .and_then(|ca| {
+                            ca.current_cd = ca.cd;
+                            self.action_points -= ca.cost;
+                            return Some(ca);
+                        });
+                }
+                self.prev_pos = pos;
+                self.open_menu(&world)
             })
             .on(|_: CancelPayload| Transition::Pop(None))
+            .on(|_: PopFailure| {
+                self.open_menu_to(&world, Some(String::from("End")))
+            })
             .otherwise(|| {
                 warn!(
                     "Phase {}: Received payload {} with no hook",
-                    self.name(), payload_name
+                    self.name(),
+                    payload_name
                 );
-                Transition::None
+                self.open_menu(&world)
             })
         //.warn_on_miss(self.name())
     }

@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use crate::{model::transient::world::World, phases::{Phase, Transition, ability_actions::AbilityActions::{*}}};
+use crate::{model::transient::world::World, phases::{Payload, Phase, Transition, ability_actions::AbilityActions::*}};
 
 pub mod blink;
 
@@ -29,7 +29,7 @@ impl AbilityActionState {
 }
 
 impl Phase for AbilityActionState {
-    fn on_enter(&mut self, _world: &mut World) -> Transition {
+    fn on_enter(&mut self, _world: &mut World, _payload: Option<Payload>) -> Transition {
         self.next_action()
     }
 

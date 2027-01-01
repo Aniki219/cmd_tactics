@@ -2,9 +2,25 @@ use std::collections::VecDeque;
 
 use ratatui::style::Color::Red;
 
-use crate::{model::{common::{Coordinate, Layer::ForegroundUi}, transient::{cat::Cat, entity::{Entity, EntityId, EntityKind}, world::World}}, phases::{Phase, Transition, deal_damage::DealDamageState, end_turn::{EndTurnState, Turn}}, ui::{game_ui::{GRID_HEIGHT, GRID_WIDTH}, renderable::Renderable}};
-
-
+use crate::{
+    model::{
+        common::{Coordinate, Layer::ForegroundUi},
+        transient::{
+            cat::Cat,
+            entity::{Entity, EntityId, EntityKind},
+            world::World,
+        },
+    },
+    phases::{
+        Phase, Transition,
+        deal_damage::DealDamageState,
+        end_turn::{EndTurnState, Turn},
+    },
+    ui::{
+        game_ui::{GRID_HEIGHT, GRID_WIDTH},
+        renderable::Renderable,
+    },
+};
 
 const DIST_WEIGHT: i32 = 10;
 const STEP_WEIGHT: i32 = 1;
@@ -23,7 +39,11 @@ pub struct EnemyTurnState {
 impl EnemyTurnState {
     pub fn new(world: &World) -> Self {
         Self {
-            enemy_ids: world.enemies.iter().map(|(id, _)| id.clone()).collect(),
+            enemy_ids: world
+                .enemies
+                .iter()
+                .map(|(id, _)| id.clone())
+                .collect(),
             current: None,
             delay: 0,
         }
@@ -64,7 +84,10 @@ impl EnemyTurnState {
             for y in 1..GRID_HEIGHT as i32 {
                 let coord = Coordinate(x, y);
 
-                if world.at(coord).any(|e| e.id != entity.id) {
+                if world
+                    .at(coord)
+                    .any(|e| e.id != entity.id)
+                {
                     continue;
                 }
                 let steps = coord.dist(entity.pos);
@@ -124,12 +147,19 @@ impl Phase for EnemyTurnState {
 
         let Some((id, subphase)) = self.current.take() else {
             return match self.enemy_ids.pop_front() {
-                Some(id) if world.enemies.contains_key(&id) => {
+                Some(id)
+                    if world
+                        .enemies
+                        .contains_key(&id) =>
+                {
                     self.current = Some((id, SubPhase::Move));
                     Transition::None
                 }
                 Some(_) => Transition::None,
-                None => Transition::Reset(Box::new(EndTurnState::new(Turn::Enemy))),
+                None => Transition::Reset(
+                    Box::new(EndTurnState::new(Turn::Enemy)),
+                    None,
+                ),
             };
         };
 
@@ -145,9 +175,12 @@ impl Phase for EnemyTurnState {
                     cat.acted = true;
                 }
                 match self.pick_attack_target(id, world) {
-                    Some(target_id) => {
-                        Transition::Push(Box::new(DealDamageState::new(id, target_id)))
-                    }
+                    Some(target_id) => Transition::Push(
+                        Box::new(DealDamageState::new(
+                            id, target_id,
+                        )),
+                        None,
+                    ),
                     _ => Transition::None,
                 }
             }
@@ -155,8 +188,16 @@ impl Phase for EnemyTurnState {
     }
 
     fn renderables(&self, world: &World) -> Vec<Renderable> {
-        if let Some((id, subphase)) = self.current.iter().peekable().peek() {
-            let Some((pos, prev_pos)) = world.get(*id).map(|e| (e.pos, e.prev_pos)) else {
+        if let Some((id, subphase)) = self
+            .current
+            .iter()
+            .peekable()
+            .peek()
+        {
+            let Some((pos, prev_pos)) = world
+                .get(*id)
+                .map(|e| (e.pos, e.prev_pos))
+            else {
                 return Vec::new();
             };
 
